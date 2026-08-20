@@ -16,7 +16,7 @@ export function currentStage(planting: Planting, activities: Activity[], crop?: 
   }, planting.initialStage)
   if (stage === 'establishment' && crop && today) {
     const transplanted = relevant.filter(activity => activity.type === 'transplanted').sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))[0]
-    const establishmentDays = crop.establishmentDays ?? { min: 3, max: 7 }
+    const establishmentDays = crop.taskRules.establishmentCheck?.window ?? { min: 3, max: 7 }
     if (transplanted && today > addDays(transplanted.occurredAt, establishmentDays.max)) return 'vegetative'
   }
   return stage

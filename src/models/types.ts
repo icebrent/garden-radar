@@ -63,3 +63,6 @@ export interface AppData {
   activities: Activity[]
   preferences: Preferences
 }
+
+export type ToastKind = 'success' | 'error' | 'info'
+export interface ToastMessage { id: string; message: string; kind: ToastKind; undo?: () => void }

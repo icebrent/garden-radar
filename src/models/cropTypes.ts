@@ -5,20 +5,26 @@ export type Tolerance = 'low' | 'medium' | 'high'
 export interface DayRange { min: number; max: number }
 export interface TemperatureRange { min: number; max: number }
 export interface SeasonalWindow { startMonth: number; endMonth: number; startMethod: 'directSow' | 'seedling' | 'either' }
-export interface CropKnowledgeSource { title: string; url?: string; region?: string }
+export type CropApplicability = 'general' | 'JP'
+export interface CropKnowledgeSource { id: string; title: string; organization?: string; url?: string; region?: CropApplicability; notes?: string }
+export interface CropRuleBase { id: string; sourceIds?: string[]; applicability: CropApplicability; evidenceNote?: string }
+export interface TimedCropRule extends CropRuleBase { window: DayRange }
+export interface CropTaskRules {
+  germinationCheck: TimedCropRule
+  thinningCheck?: TimedCropRule
+  transplantCheck?: TimedCropRule & { conditions?: { trueLeafRange?: DayRange; minimumNightTemperatureC?: number } }
+  establishmentCheck?: TimedCropRule
+  firstFertilizing?: TimedCropRule
+  supportCheck?: TimedCropRule
+}
 
 export interface CropProfile {
   id: string
   displayName: string
   category: CropCategory
   sowingTemperatureC: TemperatureRange
-  germinationDays: DayRange
-  seedlingDurationDays?: DayRange
-  thinningDaysAfterGermination?: DayRange
-  transplantConditions?: { trueLeafRange?: DayRange; minimumNightTemperatureC?: number }
-  establishmentDays?: DayRange
-  firstFertilizingDaysAfterTransplant?: DayRange
-  supportDaysAfterTransplant?: DayRange
+  applicability: CropApplicability
+  taskRules: CropTaskRules
   fertilizingIntervalDays?: DayRange
   wateringTendency: 'low' | 'moderate' | 'high'
   harvestDays: DayRange
@@ -26,7 +32,6 @@ export interface CropProfile {
   coldTolerance: Tolerance
   heatTolerance: Tolerance
   seasonalWindows: SeasonalWindow[]
-  sources?: CropKnowledgeSource[]
   notes?: string
 }
 
@@ -46,4 +51,5 @@ export interface DerivedTask {
   conditions: TaskCondition[]
   suggestedWindow?: { start: string; end: string }
   actionType?: string
+  ruleId: string
 }

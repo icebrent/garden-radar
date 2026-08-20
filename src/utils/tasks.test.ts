@@ -10,13 +10,13 @@ const crop = cropProfileById('tomato-cherry')!
 describe('actionableTasks', () => {
   it('derives a germination task immediately after sowing', () => {
     const tasks = actionableTasks({ planting, activities: [activity('sowed', '2026-03-01')], crop, today: '2026-03-02' })
-    expect(tasks[0]).toMatchObject({ title: '检查是否已经发芽', status: 'upcoming', actionType: 'germinated', suggestedWindow: { start: '2026-03-06', end: '2026-03-11' } })
+    expect(tasks[0]).toMatchObject({ title: '检查是否已经发芽', status: 'upcoming', actionType: 'germinated', ruleId: 'tomato-cherry.germination-check', suggestedWindow: { start: '2026-03-07', end: '2026-03-13' } })
   })
 
   it('removes germination and derives transplant guidance from the actual germination date', () => {
     const tasks = actionableTasks({ planting, activities: [activity('sowed', '2026-03-01'), activity('germinated', '2026-03-08')], crop, today: '2026-04-07' })
     expect(tasks.some(task => task.id.endsWith('germination-check'))).toBe(false)
-    expect(tasks.find(task => task.id.endsWith('transplant-check'))).toMatchObject({ title: '检查是否可以移栽', suggestedWindow: { start: '2026-04-07', end: '2026-04-22' } })
+    expect(tasks.find(task => task.id.endsWith('transplant-check'))).toMatchObject({ title: '检查是否可以移栽', ruleId: 'tomato-cherry.transplant-check', suggestedWindow: { start: '2026-04-12', end: '2026-04-19' } })
   })
 
   it('removes transplant guidance and anchors establishment and fertilizing to the actual transplant date', () => {
