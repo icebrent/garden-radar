@@ -1,23 +1,39 @@
 import { describe, expect, it } from 'vitest'
 import { cropProfileById } from '../data/crops'
-import type { Planting } from '../models/types'
+import type { Activity, Planting } from '../models/types'
 import { actionableTasks } from './tasks'
 
-const planting: Planting = { id: 'p1', cropId: 'tomato-cherry', gardenId: 'g1', name: '2026 春 · 小番茄', startedAt: '2026-03-01', startType: 'directSow', stage: 'sown', growingMethod: 'container', createdAt: '2026-03-01T00:00:00Z', updatedAt: '2026-03-01T00:00:00Z' }
+const planting: Planting = { id: 'p1', cropId: 'tomato-cherry', gardenId: 'g1', name: '小番茄 #1', startedAt: '2026-03-01', startType: 'directSow', initialStage: 'sowing', status: 'active', growingMethod: 'container', createdAt: '2026-03-01T00:00:00Z', updatedAt: '2026-03-01T00:00:00Z' }
+const activity = (type: Activity['type'], occurredAt: string): Activity => ({ id: `${type}-${occurredAt}`, plantingId: 'p1', type, occurredAt, createdAt: `${occurredAt}T00:00:00Z`, updatedAt: `${occurredAt}T00:00:00Z` })
+const crop = cropProfileById('tomato-cherry')!
 
 describe('actionableTasks', () => {
-  it('derives a germination check from planting facts and crop rules', () => {
-    const tasks = actionableTasks({ planting, activities: [], crop: cropProfileById('tomato-cherry')!, today: '2026-03-07' })
-    expect(tasks[0]).toMatchObject({ title: '检查出苗情况', severity: 'attention', actionType: 'germinated' })
+  it('derives a germination task immediately after sowing', () => {
+    const tasks = actionableTasks({ planting, activities: [activity('sowed', '2026-03-01')], crop, today: '2026-03-02' })
+    expect(tasks[0]).toMatchObject({ title: '检查是否已经发芽', status: 'upcoming', actionType: 'germinated', suggestedWindow: { start: '2026-03-06', end: '2026-03-11' } })
   })
 
-  it('marks the germination check as warning after the suggested window', () => {
-    const tasks = actionableTasks({ planting, activities: [], crop: cropProfileById('tomato-cherry')!, today: '2026-03-12' })
-    expect(tasks[0]?.severity).toBe('warning')
+  it('removes germination and derives transplant guidance from the actual germination date', () => {
+    const tasks = actionableTasks({ planting, activities: [activity('sowed', '2026-03-01'), activity('germinated', '2026-03-08')], crop, today: '2026-04-07' })
+    expect(tasks.some(task => task.id.endsWith('germination-check'))).toBe(false)
+    expect(tasks.find(task => task.id.endsWith('transplant-check'))).toMatchObject({ title: '检查是否可以移栽', suggestedWindow: { start: '2026-04-07', end: '2026-04-22' } })
   })
 
-  it('recalculates after germination activity and exposes an upcoming transplant window', () => {
-    const tasks = actionableTasks({ planting, activities: [{ id: 'a1', plantingId: 'p1', type: 'germinated', occurredAt: '2026-03-07', createdAt: '2026-03-07T00:00:00Z', updatedAt: '2026-03-07T00:00:00Z' }], crop: cropProfileById('tomato-cherry')!, today: '2026-03-29' })
-    expect(tasks[0]).toMatchObject({ reason: 'upcoming', title: '即将进入移栽检查窗口' })
+  it('removes transplant guidance and anchors establishment and fertilizing to the actual transplant date', () => {
+    const tasks = actionableTasks({ planting, activities: [activity('sowed', '2026-03-01'), activity('germinated', '2026-03-08'), activity('transplanted', '2026-04-10')], crop, today: '2026-04-13' })
+    expect(tasks.some(task => task.id.endsWith('transplant-check'))).toBe(false)
+    expect(tasks.find(task => task.id.endsWith('establishment-check'))?.suggestedWindow).toEqual({ start: '2026-04-13', end: '2026-04-17' })
+    expect(tasks.find(task => task.id.endsWith('first-fertilizing'))?.suggestedWindow).toEqual({ start: '2026-04-20', end: '2026-04-24' })
+  })
+
+  it('only treats fertilizing after the latest transplant as the first transplant follow-up', () => {
+    const before = actionableTasks({ planting, activities: [activity('fertilized', '2026-04-01'), activity('transplanted', '2026-04-10')], crop, today: '2026-04-13' })
+    expect(before.some(task => task.id.endsWith('first-fertilizing'))).toBe(true)
+    const after = actionableTasks({ planting, activities: [activity('transplanted', '2026-04-10'), activity('fertilized', '2026-04-20')], crop, today: '2026-04-21' })
+    expect(after.some(task => task.id.endsWith('first-fertilizing'))).toBe(false)
+  })
+
+  it('does not derive tasks for completed or archived plantings', () => {
+    expect(actionableTasks({ planting: { ...planting, status: 'completed' }, activities: [], crop, today: '2026-03-07' })).toEqual([])
   })
 })

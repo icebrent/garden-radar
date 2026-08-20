@@ -1,17 +1,19 @@
-export type GardenEnvironment = 'balcony' | 'yard' | 'greenhouse'
-export type GardenExposure = 'fullSun' | 'partialSun' | 'shade'
+export type GardenEnvironment = 'balcony' | 'outdoor' | 'greenhouse' | 'indoor'
+export type GardenExposure = 'fullSun' | 'partialSun' | 'lowSun'
 export type StartType = 'directSow' | 'seedling' | 'transplant' | 'established'
-export type GrowingMethod = 'ground' | 'container'
-export type PlantingStage = 'planned' | 'sown' | 'germinated' | 'seedling' | 'transplanted' | 'growing' | 'flowering' | 'harvesting' | 'finished'
-export type ActivityType = 'sowed' | 'germinated' | 'thinned' | 'transplanted' | 'watered' | 'fertilized' | 'supported' | 'pruned' | 'flowered' | 'harvested' | 'custom'
+export type GrowingMethod = 'inGround' | 'container'
+export type PlantingStage = 'sowing' | 'germination' | 'seedling' | 'establishment' | 'vegetative' | 'flowering' | 'fruiting' | 'harvesting' | 'completed'
+export type PlantingStatus = 'active' | 'completed' | 'archived'
+export type ActivityType = 'sowed' | 'germinated' | 'thinned' | 'transplanted' | 'watered' | 'fertilized' | 'supported' | 'pruned' | 'flowered' | 'fruitSet' | 'harvested' | 'custom'
 
 export interface Garden {
   id: string
   name: string
-  latitude: number
-  longitude: number
+  latitude?: number
+  longitude?: number
   environment: GardenEnvironment
   exposure: GardenExposure
+  defaultGrowingMethod?: GrowingMethod
   createdAt: string
   updatedAt: string
 }
@@ -29,7 +31,8 @@ export interface Planting {
   name: string
   startedAt: string
   startType: StartType
-  stage: PlantingStage
+  initialStage: PlantingStage
+  status: PlantingStatus
   growingMethod: GrowingMethod
   customRules?: PlantingCustomRules
   createdAt: string
@@ -54,7 +57,7 @@ export interface Preferences {
 }
 
 export interface AppData {
-  schemaVersion: 1
+  schemaVersion: 2
   gardens: Garden[]
   plantings: Planting[]
   activities: Activity[]

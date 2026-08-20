@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { AppDataProvider } from './hooks/useAppData'
+import { AppDataProvider } from './hooks/AppDataProvider'
 import './styles.css'
 
 createRoot(document.getElementById('root')!).render(

@@ -1,11 +1,29 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Layout, type MainPage } from './components/Layout'
+import { AddPlantingPage } from './pages/AddPlantingPage'
+import { PlantingDetailPage } from './pages/PlantingDetailPage'
+import { PlantingsPage } from './pages/PlantingsPage'
 import { RadarPage } from './pages/RadarPage'
-import { AddPlantingPage, PlantingsPage, SeasonPage, SettingsPage } from './pages/PlaceholderPages'
+import { RecordActivityPage } from './pages/RecordActivityPage'
+import { SeasonPage } from './pages/SeasonPage'
+import { SettingsPage } from './pages/SettingsPage'
+
+type SourcePage = 'radar' | 'plantings'
+type Route = { kind: 'main'; page: MainPage } | { kind: 'detail'; plantingId: string; source: SourcePage } | { kind: 'activity'; plantingId: string; source: SourcePage }
 
 export default function App() {
-  const [page, setPage] = useState<MainPage>('radar')
-  const navigate = (next: MainPage) => { setPage(next); window.scrollTo({ top: 0, behavior: 'auto' }) }
-  const content = page === 'radar' ? <RadarPage onAdd={() => navigate('add')} /> : page === 'plantings' ? <PlantingsPage /> : page === 'add' ? <AddPlantingPage /> : page === 'season' ? <SeasonPage /> : <SettingsPage />
-  return <Layout page={page} onNavigate={navigate}>{content}</Layout>
+  const [route, setRoute] = useState<Route>({ kind: 'main', page: 'radar' }); const scrollPositions = useRef<Partial<Record<MainPage, number>>>({})
+  const activePage = route.kind === 'main' ? route.page : route.source
+  const navigate = (page: MainPage) => { if (route.kind === 'main') scrollPositions.current[route.page] = window.scrollY; setRoute({ kind: 'main', page }); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'auto' })) }
+  const openDetail = (plantingId: string, source: SourcePage) => { scrollPositions.current[source] = window.scrollY; setRoute({ kind: 'detail', plantingId, source }); window.scrollTo({ top: 0, behavior: 'auto' }) }
+  const backToSource = (source: SourcePage) => { setRoute({ kind: 'main', page: source }); requestAnimationFrame(() => window.scrollTo({ top: scrollPositions.current[source] ?? 0, behavior: 'auto' })) }
+  let content
+  if (route.kind === 'detail') content = <PlantingDetailPage plantingId={route.plantingId} onBack={() => backToSource(route.source)} onRecord={() => { setRoute({ kind: 'activity', plantingId: route.plantingId, source: route.source }); window.scrollTo({ top: 0 }) }} />
+  else if (route.kind === 'activity') content = <RecordActivityPage plantingId={route.plantingId} onBack={() => setRoute({ kind: 'detail', plantingId: route.plantingId, source: route.source })} onDone={() => setRoute({ kind: 'detail', plantingId: route.plantingId, source: route.source })} />
+  else if (route.page === 'radar') content = <RadarPage onAdd={() => navigate('add')} onOpen={id => openDetail(id, 'radar')} />
+  else if (route.page === 'plantings') content = <PlantingsPage onAdd={() => navigate('add')} onOpen={id => openDetail(id, 'plantings')} />
+  else if (route.page === 'add') content = <AddPlantingPage onSettings={() => navigate('settings')} onCreated={id => openDetail(id, 'plantings')} />
+  else if (route.page === 'season') content = <SeasonPage />
+  else content = <SettingsPage />
+  return <Layout page={activePage} onNavigate={navigate}>{content}</Layout>
 }
