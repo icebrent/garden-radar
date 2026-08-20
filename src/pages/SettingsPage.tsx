@@ -1,14 +1,32 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Check, MapPin, Search } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Check, Clipboard, Download, FileUp, MapPin, Search, Trash2 } from 'lucide-react'
 import { PageHeader } from '../components/Layout'
-import { Button } from '../components/ui'
+import { Button, ConfirmDialog } from '../components/ui'
 import { useAppData } from '../hooks/useAppData'
-import type { GardenEnvironment, GardenExposure, GrowingMethod } from '../models/types'
+import type { AppData, GardenEnvironment, GardenExposure, GrowingMethod } from '../models/types'
 import type { WeatherLocationCandidate } from '../models/weather'
+import { encodeBackup, parseUserBackup, type BackupError } from '../services/backup'
+import { freshData, saveData } from '../services/storage'
 import { searchWeatherLocations } from '../services/weather'
+import { clearWeatherCache } from '../services/weatherCache'
+
+const importErrors: Record<BackupError, string> = {
+  prefix: '这不是受支持的 Garden Radar 备份码。请使用 GR1 备份或兼容 JSON。',
+  version: '这个 Garden Radar 备份版本暂不受支持，请使用 GR1。',
+  checksum: '备份校验失败，内容可能被截断或修改。请重新导出后再试。',
+  payload: '备份内容无法解析。请确认文本或文件完整且未损坏。',
+  schema: '备份中的数据结构不兼容，或未通过 Garden Radar 运行时校验。',
+}
+
+function downloadBackup(code: string) {
+  const date = new Date().toISOString().slice(0, 10)
+  const url = URL.createObjectURL(new Blob([code], { type: 'text/plain;charset=utf-8' }))
+  const link = document.createElement('a'); link.href = url; link.download = `garden-radar-backup-${date}.gr1.txt`; link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
 
 export function SettingsPage() {
-  const { data, saveGarden } = useAppData()
+  const { data, replaceData, saveGarden, showToast } = useAppData()
   const current = data.gardens.find(item => item.id === data.preferences.primaryGardenId) ?? data.gardens[0]
   const [name, setName] = useState(current?.name ?? '')
   const [environment, setEnvironment] = useState<GardenEnvironment>(current?.environment ?? 'balcony')
@@ -17,12 +35,48 @@ export function SettingsPage() {
   const [saved, setSaved] = useState(false)
   const [location, setLocation] = useState<WeatherLocationCandidate | undefined>(current?.latitude !== undefined && current.longitude !== undefined ? { id: 0, name: current.locationLabel ?? '已保存地点', country: '', latitude: current.latitude, longitude: current.longitude, label: current.locationLabel ?? `${current.latitude.toFixed(4)}, ${current.longitude.toFixed(4)}` } : undefined)
   const [query, setQuery] = useState(''); const [candidates, setCandidates] = useState<WeatherLocationCandidate[]>([]); const [locationState, setLocationState] = useState<'idle' | 'loading' | 'error'>('idle'); const searchRequest = useRef<AbortController | undefined>(undefined)
+  const [backupCode, setBackupCode] = useState(''); const backupArea = useRef<HTMLTextAreaElement>(null)
+  const [importText, setImportText] = useState(''); const [importError, setImportError] = useState(''); const [pendingImport, setPendingImport] = useState<AppData>(); const [clearOpen, setClearOpen] = useState(false)
   useEffect(() => () => searchRequest.current?.abort(), [])
+
   const search = async () => { if (query.trim().length < 2) return; searchRequest.current?.abort(); const controller = new AbortController(); searchRequest.current = controller; setLocationState('loading'); setCandidates([]); try { const result = await searchWeatherLocations(query, controller.signal); if (!controller.signal.aborted) { setCandidates(result); setLocationState(result.length ? 'idle' : 'error') } } catch { if (!controller.signal.aborted) setLocationState('error') } }
   const submit = (event: FormEvent) => {
     event.preventDefault(); const now = new Date().toISOString()
     saveGarden({ id: current?.id ?? crypto.randomUUID(), name: name.trim(), environment, exposure, defaultGrowingMethod: method, ...(location ? { latitude: location.latitude, longitude: location.longitude, locationLabel: location.label } : {}), createdAt: current?.createdAt ?? now, updatedAt: now })
     setSaved(true)
   }
-  return <div className="page page--form"><PageHeader eyebrow="SETTINGS" title="设置" description="基础信息只保存在当前浏览器中，不会请求定位权限。" /><section className="panel"><div className="section-heading section-heading--stack"><div><span className="eyebrow">MY GARDEN</span><h2>我的菜园</h2></div>{saved && <span className="saved-indicator"><Check size={14} /> 已保存</span>}</div><form className="form" onSubmit={submit}><label className="field"><span>Garden 名称</span><input value={name} onChange={event => { setName(event.target.value); setSaved(false) }} placeholder="例如：阳台菜园" required /></label><fieldset className="location-fieldset"><legend>天气地点</legend><p>搜索城市、地区或邮编，选择候选地点；不会覆盖 Garden 名称。</p><div className="location-search"><input value={query} onChange={event => setQuery(event.target.value)} placeholder="例如：世田谷 / 154-0001" aria-label="天气地点" onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void search() } }} /><Button type="button" variant="secondary" onClick={() => void search()} disabled={query.trim().length < 2 || locationState === 'loading'} aria-label="搜索天气地点"><Search size={16} />{locationState === 'loading' ? '搜索中' : '搜索'}</Button></div>{location && <div className="selected-location"><MapPin size={16} /><span><strong>{location.label}</strong><small>{location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</small></span></div>}<div className="location-results" role="listbox" aria-label="地点候选">{candidates.map(item => <button type="button" role="option" aria-selected={location?.id === item.id} key={item.id} onClick={() => { setLocation(item); setCandidates([]); setSaved(false) }}><strong>{item.name}</strong><span>{[item.adminRegion, item.country, item.timezone].filter(Boolean).join(' · ')}</span></button>)}</div>{locationState === 'error' && <small role="status">未找到地点或地点服务暂时不可用，请修改关键词后重试。</small>}</fieldset><label className="field"><span>环境</span><select value={environment} onChange={event => { setEnvironment(event.target.value as GardenEnvironment); setSaved(false) }}><option value="balcony">阳台</option><option value="outdoor">户外</option><option value="greenhouse">温室</option><option value="indoor">室内</option></select></label><label className="field"><span>日照</span><select value={exposure} onChange={event => { setExposure(event.target.value as GardenExposure); setSaved(false) }}><option value="fullSun">全日照</option><option value="partialSun">半日照</option><option value="lowSun">少日照</option></select></label><label className="field"><span>默认种植方式</span><select value={method} onChange={event => { setMethod(event.target.value as GrowingMethod); setSaved(false) }}><option value="container">花盆</option><option value="inGround">地栽</option></select></label><Button type="submit" disabled={!name.trim()}>保存我的菜园</Button></form></section></div>
+  const exportData = () => {
+    try { const code = encodeBackup(data); setBackupCode(code); downloadBackup(code); showToast('GR1 备份已导出') } catch { showToast('无法导出备份，请确认当前数据可用后重试。', 'error') }
+  }
+  const copyBackup = async () => {
+    if (!backupCode) return
+    try { await navigator.clipboard.writeText(backupCode); showToast('备份码已复制') } catch { backupArea.current?.focus(); backupArea.current?.select(); showToast('无法访问剪贴板，已选中备份码，请手动复制。', 'info') }
+  }
+  const prepareImport = (text = importText) => {
+    const result = parseUserBackup(text)
+    if (!result.ok) { setImportError(importErrors[result.reason]); return }
+    setImportError(''); setPendingImport(result.data)
+  }
+  const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget; const file = input.files?.[0]
+    if (!file) return
+    try { const text = await file.text(); setImportText(text); prepareImport(text) } catch { setImportError('无法读取这个文件，请重新选择或粘贴备份码。') } finally { input.value = '' }
+  }
+  const restore = () => {
+    if (!pendingImport) return
+    try { saveData(pendingImport); replaceData(pendingImport); setPendingImport(undefined); setImportText(''); showToast('备份已恢复，任务与推荐已重新推导。') } catch { setPendingImport(undefined); showToast('浏览器无法写入恢复数据，当前数据未被替换。', 'error') }
+  }
+  const clearAll = () => {
+    const empty = freshData()
+    try { clearWeatherCache(); saveData(empty); replaceData(empty); setClearOpen(false); setBackupCode(''); showToast('所有菜园、种植与活动数据已清空。', 'info') } catch { setClearOpen(false); showToast('浏览器无法完成清空操作，当前业务数据未被替换。', 'error') }
+  }
+
+  return <div className="page page--form"><PageHeader eyebrow="SETTINGS" title="设置" description="管理菜园、天气地点与本地数据。Garden Radar 不需要账号。" />
+    <section className="panel settings-section"><div className="section-heading section-heading--stack"><div><span className="eyebrow">MY GARDEN</span><h2>我的菜园</h2></div>{saved && <span className="saved-indicator"><Check size={14} /> 已保存</span>}</div><form className="form" onSubmit={submit}><label className="field"><span>Garden 名称</span><input value={name} onChange={event => { setName(event.target.value); setSaved(false) }} placeholder="例如：阳台菜园" required /></label><fieldset className="location-fieldset"><legend>天气地点</legend><p>搜索城市、地区或邮编，选择候选地点；不会覆盖 Garden 名称。</p><div className="location-search"><input value={query} onChange={event => setQuery(event.target.value)} placeholder="例如：世田谷 / 154-0001" aria-label="天气地点" onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void search() } }} /><Button type="button" variant="secondary" onClick={() => void search()} disabled={query.trim().length < 2 || locationState === 'loading'} aria-label="搜索天气地点"><Search size={16} />{locationState === 'loading' ? '搜索中' : '搜索'}</Button></div>{location && <div className="selected-location"><MapPin size={16} /><span><strong>{location.label}</strong><small>{location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</small></span></div>}<div className="location-results" role="listbox" aria-label="地点候选">{candidates.map(item => <button type="button" role="option" aria-selected={location?.id === item.id} key={item.id} onClick={() => { setLocation(item); setCandidates([]); setSaved(false) }}><strong>{item.name}</strong><span>{[item.adminRegion, item.country, item.timezone].filter(Boolean).join(' · ')}</span></button>)}</div>{locationState === 'error' && <small role="status">未找到地点或地点服务暂时不可用，请修改关键词后重试。</small>}</fieldset><label className="field"><span>环境</span><select value={environment} onChange={event => { setEnvironment(event.target.value as GardenEnvironment); setSaved(false) }}><option value="balcony">阳台</option><option value="outdoor">户外</option><option value="greenhouse">温室</option><option value="indoor">室内</option></select></label><label className="field"><span>日照</span><select value={exposure} onChange={event => { setExposure(event.target.value as GardenExposure); setSaved(false) }}><option value="fullSun">全日照</option><option value="partialSun">半日照</option><option value="lowSun">少日照</option></select></label><label className="field"><span>默认种植方式</span><select value={method} onChange={event => { setMethod(event.target.value as GrowingMethod); setSaved(false) }}><option value="container">花盆</option><option value="inGround">地栽</option></select></label><Button type="submit" disabled={!name.trim()}>保存我的菜园</Button></form></section>
+    <section className="panel settings-section" aria-labelledby="backup-title"><div className="section-heading section-heading--stack"><div><span className="eyebrow">LOCAL DATA</span><h2 id="backup-title">数据备份</h2></div></div><p className="settings-copy">备份只包含菜园、种植、活动与偏好，不包含天气缓存、静态作物知识或派生任务。</p><div className="backup-actions"><Button onClick={exportData}><Download size={17} />导出备份</Button>{backupCode && <Button variant="secondary" onClick={() => void copyBackup()}><Clipboard size={17} />复制备份码</Button>}</div>{backupCode && <label className="field"><span>最近导出的 GR1 备份码</span><textarea ref={backupArea} className="backup-code" value={backupCode} readOnly /><small>已同时下载为本地文本文件。剪贴板不可用时可在这里手动复制。</small></label>}<div className="backup-divider" /><label className="field"><span>恢复备份</span><textarea className="backup-code" value={importText} onChange={event => { setImportText(event.target.value); setImportError('') }} placeholder="粘贴 GR1 备份码；也兼容旧 AppData JSON" aria-describedby={importError ? 'import-error' : undefined} /><small>读取与校验不会修改当前数据；确认恢复后才会覆盖。</small></label>{importError && <p id="import-error" className="field-error" role="alert">{importError}</p>}<div className="backup-actions"><Button variant="secondary" onClick={() => prepareImport()} disabled={!importText.trim()}><FileUp size={17} />检查并恢复</Button><label className="button button--secondary file-button"><FileUp size={17} />选择备份文件<input type="file" accept=".txt,.json,text/plain,application/json" onChange={event => void readFile(event)} /></label></div></section>
+    <section className="panel settings-section"><span className="eyebrow">APPLICATION</span><h2>应用</h2><p className="settings-copy"><strong>Garden Radar {__APP_VERSION__}</strong><br />可安装、local-first；核心种植功能在离线时继续使用。天气与地点搜索需要网络。</p><p className="settings-copy">种植与活动数据只保存在当前浏览器。天气请求会把已选 Garden 经纬度发送给 Open-Meteo；地点搜索会把输入内容发送给其 Geocoding 服务。作物来源链接仅在你主动打开时访问。</p></section>
+    <section className="panel settings-section settings-danger"><span className="eyebrow">DANGER ZONE</span><h2>危险操作</h2><p className="settings-copy">清空菜园、种植、活动、偏好与天气缓存；静态作物知识仍随应用保留。</p><Button variant="danger" onClick={() => setClearOpen(true)}><Trash2 size={17} />清空所有数据</Button></section>
+    {pendingImport && <ConfirmDialog title="恢复备份？" description={`恢复后，当前菜园、种植和记录将被备份内容替换。备份包含 ${pendingImport.gardens.length} 个菜园、${pendingImport.plantings.length} 个种植和 ${pendingImport.activities.length} 条活动。此操作会覆盖当前数据。`} confirmText="恢复备份" onConfirm={restore} onClose={() => setPendingImport(undefined)} />}
+    {clearOpen && <ConfirmDialog title="清空所有数据？" description="这会删除当前浏览器中的菜园、种植、活动、偏好与天气缓存。静态作物知识不受影响，且此操作无法撤销。" confirmText="清空所有数据" onConfirm={clearAll} onClose={() => setClearOpen(false)} />}
+  </div>
 }

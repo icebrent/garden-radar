@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Activity, AppData, Garden, Planting, ToastKind, ToastMessage } from '../models/types'
-import { loadData, saveData } from '../services/storage'
+import { loadDataWithStatus, saveData } from '../services/storage'
 import { removeActivityFact, restoreActivityFact, updateActivityFact } from '../utils/activityCorrection'
 import { AppDataContext } from './useAppData'
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData>(loadData)
+  const initialLoad = useMemo(() => loadDataWithStatus(), [])
+  const [data, setData] = useState<AppData>(initialLoad.data)
   const [toast, setToast] = useState<ToastMessage>()
   const firstRender = useRef(true)
-  useEffect(() => { if (firstRender.current) { firstRender.current = false; return }; saveData(data) }, [data])
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; if (initialLoad.error) setToast({ id: crypto.randomUUID(), message: initialLoad.error === 'read' ? '无法读取浏览器本地数据，请检查存储权限。' : '检测到损坏或不兼容的本地数据，未将其载入。请先保留浏览器数据并尝试从备份恢复。', kind: 'error' }); return }
+    try { saveData(data) } catch { setToast({ id: crypto.randomUUID(), message: '无法写入浏览器本地存储。当前页面中的变更可能无法在刷新后保留。', kind: 'error' }) }
+  }, [data, initialLoad.error])
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(undefined), toast.undo ? 7000 : 5000); return () => window.clearTimeout(timer) }, [toast])
   const showToast = useCallback((message: string, kind: ToastKind = 'success') => setToast({ id: crypto.randomUUID(), message, kind }), [])
   const saveGarden = useCallback((garden: Garden) => setData(current => ({ ...current, gardens: current.gardens.some(item => item.id === garden.id) ? current.gardens.map(item => item.id === garden.id ? garden : item) : [...current.gardens, garden], preferences: { ...current.preferences, primaryGardenId: garden.id } })), [])

@@ -25,3 +25,5 @@ export function writeWeatherCache(snapshot: WeatherSnapshot, storage: Pick<Stora
   const records = readAll(storage); records[weatherCoordinateKey(cacheCoordinates.latitude, cacheCoordinates.longitude)] = snapshot
   storage.setItem(WEATHER_CACHE_KEY, JSON.stringify(records))
 }
+
+export function clearWeatherCache(storage: Pick<Storage, 'removeItem'> = localStorage) { storage.removeItem(WEATHER_CACHE_KEY) }

@@ -50,10 +50,16 @@ export function migrateData(value: unknown): AppData | undefined {
   return isAppData(data) ? data : undefined
 }
 
-export function loadData(storage: Pick<Storage, 'getItem'> = localStorage): AppData {
-  const raw = storage.getItem(STORAGE_KEY) ?? storage.getItem(LEGACY_STORAGE_KEY)
-  if (!raw) return freshData()
-  try { return migrateData(JSON.parse(raw)) ?? freshData() } catch { return freshData() }
+export type LoadDataResult = { data: AppData; error?: 'read' | 'parse' | 'schema' }
+export function loadDataWithStatus(storage: Pick<Storage, 'getItem'> = localStorage): LoadDataResult {
+  let raw: string | null
+  try { raw = storage.getItem(STORAGE_KEY) ?? storage.getItem(LEGACY_STORAGE_KEY) } catch { return { data: freshData(), error: 'read' } }
+  if (!raw) return { data: freshData() }
+  let value: unknown
+  try { value = JSON.parse(raw) } catch { return { data: freshData(), error: 'parse' } }
+  const data = migrateData(value)
+  return data ? { data } : { data: freshData(), error: 'schema' }
 }
+export function loadData(storage: Pick<Storage, 'getItem'> = localStorage): AppData { return loadDataWithStatus(storage).data }
 export function saveData(data: AppData, storage: Pick<Storage, 'setItem'> = localStorage) { if (!isAppData(data)) throw new Error('Refusing to persist invalid Garden Radar data'); storage.setItem(STORAGE_KEY, JSON.stringify(data)) }
 export function parseImport(text: string): { ok: true; data: AppData } | { ok: false; reason: 'json' | 'schema' } { let value: unknown; try { value = JSON.parse(text) } catch { return { ok: false, reason: 'json' } }; const data = migrateData(value); return data ? { ok: true, data } : { ok: false, reason: 'schema' } }
