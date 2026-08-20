@@ -11,6 +11,7 @@ export interface Garden {
   name: string
   latitude?: number
   longitude?: number
+  locationLabel?: string
   environment: GardenEnvironment
   exposure: GardenExposure
   defaultGrowingMethod?: GrowingMethod
