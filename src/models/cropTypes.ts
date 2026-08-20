@@ -8,7 +8,8 @@ export type CropApplicability = 'general' | 'JP'
 export interface CropKnowledgeSource { id: string; title: string; organization?: string; url?: string; region?: CropApplicability; notes?: string }
 export interface CropRuleBase { id: string; sourceIds?: string[]; applicability: CropApplicability; evidenceNote?: string }
 export interface SeasonalWindow extends CropRuleBase { startMonth: number; endMonth: number; startMethod: 'directSow' | 'seedling' | 'either' }
-export interface TimedCropRule extends CropRuleBase { window: DayRange }
+export type TaskRuleAnchor = 'germinated' | 'transplanted'
+export interface TimedCropRule extends CropRuleBase { window: DayRange; anchor?: TaskRuleAnchor }
 export interface CropTaskRules {
   germinationCheck: TimedCropRule
   thinningCheck?: TimedCropRule

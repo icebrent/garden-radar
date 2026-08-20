@@ -36,4 +36,20 @@ describe('actionableTasks', () => {
   it('does not derive tasks for completed or archived plantings', () => {
     expect(actionableTasks({ planting: { ...planting, status: 'completed' }, activities: [], crop, today: '2026-03-07' })).toEqual([])
   })
+
+  it('keeps a direct-sown carrot on germination and thinning without transplant or support', () => {
+    const carrot = cropProfileById('carrot')!; const afterGermination = [activity('sowed', '2026-03-01'), activity('germinated', '2026-03-10')]
+    const tasks = actionableTasks({ planting: { ...planting, cropId: carrot.id }, activities: afterGermination, crop: carrot, today: '2026-03-15' })
+    expect(tasks.some(task => task.actionType === 'thinned')).toBe(true); expect(tasks.some(task => task.actionType === 'transplanted' || task.actionType === 'supported')).toBe(false)
+  })
+
+  it('anchors support for direct-sown climbing beans to actual germination', () => {
+    const bean = cropProfileById('green-bean')!; const tasks = actionableTasks({ planting: { ...planting, cropId: bean.id }, activities: [activity('sowed', '2026-04-01'), activity('germinated', '2026-04-08')], crop: bean, today: '2026-04-22' })
+    expect(tasks.find(task => task.actionType === 'supported')).toMatchObject({ ruleId: 'green-bean.support-check', suggestedWindow: { start: '2026-04-22', end: '2026-05-02' } })
+    expect(tasks.some(task => task.actionType === 'transplanted')).toBe(false)
+  })
+
+  it.each([['komatsuna', false], ['tomato-cherry', true], ['basil', true]])('keeps representative lifecycle rules for %s', (id, transplant) => {
+    const profile = cropProfileById(id)!; expect(Boolean(profile.taskRules.transplantCheck)).toBe(transplant)
+  })
 })

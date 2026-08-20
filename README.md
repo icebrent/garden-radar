@@ -4,12 +4,12 @@ Garden Radar 是一个面向家庭种植的本地优先 Radar Series Web App。�
 
 ## 当前阶段
 
-Milestone 3 Season Radar 已实现：
+Milestone 4 Crop Knowledge Expansion 已实现：
 
 - React、TypeScript strict、Vite、Lucide React 和 Vitest 工程骨架。
 - 移动端 5 入口 Bottom Navigation 与桌面 rail；Garden Radar 使用独立的克制绿色 accent roles。
 - Settings 中可设置一个主要 Garden，包括名称、环境、日照和默认种植方式；数据模型仍允许多个 Garden。
-- Add 可从 6 种 CropProfile 选择作物，记录开始方式、日期、Garden、种植方式和名称。
+- 静态 Crop registry 已扩展到 27 种家庭园艺作物：叶菜 9、根菜 4、果菜 6、豆类 3、香草 5；Add 使用同一 registry，并以原生 select 按类别分组。
 - 创建播种或移栽记录时会原子写入对应事实 Activity；育苗中和已有种植不会伪造历史事件。
 - Plantings、Planting Detail、Activity History 与 Record Activity 已形成可用闭环。
 - Activity Timeline 可进入记录详情，纠正日期与备注；类型保持只读，类型错误通过删除后重新记录纠正。
@@ -17,6 +17,7 @@ Milestone 3 Season Radar 已实现：
 - 创建种植时原子产生的 `sowed` / `transplanted` 起始事实允许纠正日期但禁止删除；纠正时同步更新 Planting 起始日期，不会暗中创建替代事实。
 - `currentStage()` 从起始状态、Activity、作物规则和完成状态推导当前阶段；不会持久化可变的当前阶段。
 - `actionableTasks()` 运行时推导发芽、间苗、移栽、缓苗、第一次追肥和搭架检查；用户观察条件明确标为需要确认。
+- task rule 可选择以 `germinated` 或 `transplanted` 事实为锚点，使直播蔓生豆类也能获得搭架检查，同时没有移栽/搭架 rule 的作物不会产生对应任务。
 - 每条产生建议的 Crop rule 都有可读、唯一且不依赖 UI 文案或数组位置的 stable rule ID；每个 DerivedTask 通过 `ruleId` 追溯其基础规则。
 - 作物知识来源作为独立静态 registry 随代码发布，rule 通过 `sourceIds` 引用政府/大学推广机构/可信农业组织资料；规则值是来源支持后在产品模型中的规范化表达，启发式会单独标注。
 - `general` / `JP` applicability 只说明知识来源与规则的粗粒度适用背景，不代表实时天气本地化或硬编码地区日历。
@@ -38,8 +39,20 @@ Milestone 3 Season Radar 已实现：
 - Garden exposure 会显式降级不匹配作物。户外/阳台可直接使用天气修正，温室只作弱参考，室内不会因室外预报机械降级。
 - Weather loading、error、无地点或无 snapshot 时，Season 基础推荐立即可用；stale cache 可用但会标明过期并降低确定性，旧天气不会增强推荐。
 - Season 卡片提供稳定 category filter、可访问的展开 Evidence 和“开始种植”。后者只预填 crop、建议 start method 与 primary Garden，所有字段仍可修改，用户确认前不会创建 Planting 或 Activity；取消会返回 Season。
+- Season 卡片可进入二级 Crop Detail；返回后保留类别筛选、已展开证据与滚动位置，Crop Detail 的“开始种植”继续携带 Season 推荐方式与 primary Garden。
+- Crop Detail 以基础属性、开始窗口、生长规则、收获参考和集中 provenance 回答“怎么种、为何提醒、依据什么”；缺失规则不会显示空占位，外部来源使用可访问的普通链接。
+- CropProfile 数据按类别文件组织，由 `allCrops` / `cropById()` 统一提供给 Season、Add、Detail 和测试；静态校验覆盖 crop/rule/season/source identity、范围、月份与 dangling provenance。
+- 代表性 lifecycle 覆盖包括：胡萝卜直播根菜、小松菜快速叶菜、小番茄育苗移栽、四季豆直播搭架、罗勒香草。全 registry 会在 1/4/8/11 月运行 Season smoke matrix，并经过 Weather Advice 无崩溃检查。
 
-Weather 和 Season Recommendation 都不是 Activity，不会自动记录事实、创建 Planting、修改已有 Planting 或改变 DerivedTask。Season Radar 只判断“现在是否是合理的开始时机”，不预测整个生长期天气、确定收获日期、产量、病虫害、soil moisture、frost probability 或 growing degree days，也不提供伪精确评分。AI、Push / Web Push、浏览器 Geolocation、传感器数据、导入确认 UI 与 20–30 CropProfile 扩充仍未实现。
+Weather 和 Season Recommendation 都不是 Activity，不会自动记录事实、创建 Planting、修改已有 Planting 或改变 DerivedTask。Season Radar 只判断“现在是否是合理的开始时机”，不预测整个生长期天气、确定收获日期、产量、病虫害、soil moisture、frost probability 或 growing degree days，也不提供伪精确评分。AI、Push / Web Push、浏览器 Geolocation、传感器数据、品种级数据库、用户 CropProfile 编辑器与在线农业知识 API 均未实现。
+
+## 作物知识与限制
+
+Crop knowledge 随 App bundle 静态发布，主要来源包括日本种苗企业的栽培技术手册、University / Cooperative Extension，以及 Royal Horticultural Society。`CropKnowledgeSource` 是独立 registry，CropProfile 只保存 stable `sourceIds`，不会复制来源正文；所有页面均不在运行时抓取第三方知识网站。
+
+字段值是可靠来源支持后为产品模型做的保守规范化，并非原文逐字转录或绝对农艺要求。`sowingTemperatureC` 表示适合开始播种/育苗的粗粒度参考范围，不统一冒充 soil temperature、air temperature 或 germination optimum。`harvestDays` 可能来自播种到收获、移栽到收获或 days to maturity，因此只用于宽范围计划参考。固定的缓苗、第一次追肥与部分搭架时间窗会明确标为 `general heuristic`；实际判断必须结合品种、苗龄、容器、土壤、微气候和植株状态。
+
+Weather 仍是独立 modifier，不能改变基础 Crop rule 或用户事实；用户现场观察始终优先。当前知识库覆盖家庭常见层级，不建立番茄/小番茄/加工番茄等品种 taxonomy，也不应视为专业农业处方。
 
 ## 本地运行
 

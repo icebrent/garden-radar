@@ -1,0 +1,8 @@
+import { defineCrop } from './helpers'
+
+export const rootCrops = [
+  defineCrop({ id: 'radish', displayName: '萝卜', category: 'root', sourceId: 'umn.radish', temperature: { min: 15, max: 25 }, tasks: { germination: { min: 3, max: 4 }, thinning: { min: 5, max: 10 } }, watering: 'moderate', harvest: { min: 45, max: 70 }, sunlight: 'fullSun', cold: 'high', heat: 'low', seasons: [['spring', 3, 4, 'directSow'], ['autumn', 9, 10, 'directSow']] }),
+  defineCrop({ id: 'carrot', displayName: '胡萝卜', category: 'root', sourceId: 'takii.carrot', applicability: 'JP', temperature: { min: 15, max: 25 }, tasks: { germination: { min: 8, max: 14 }, thinning: { min: 12, max: 30 } }, watering: 'moderate', harvest: { min: 80, max: 120 }, sunlight: 'fullSun', cold: 'medium', heat: 'low', seasons: [['spring', 3, 5, 'directSow'], ['summer', 7, 8, 'directSow']] }),
+  defineCrop({ id: 'turnip', displayName: '芜菁', category: 'root', sourceId: 'takii.turnip', applicability: 'JP', temperature: { min: 20, max: 25 }, tasks: { germination: { min: 2, max: 5 }, thinning: { min: 5, max: 16 } }, watering: 'moderate', harvest: { min: 35, max: 60 }, sunlight: 'fullSun', cold: 'high', heat: 'low', seasons: [['spring', 3, 5, 'directSow'], ['autumn', 8, 10, 'directSow']] }),
+  defineCrop({ id: 'beetroot', displayName: '甜菜根', category: 'root', sourceId: 'rhs.beetroot', temperature: { min: 10, max: 24 }, tasks: { germination: { min: 7, max: 14 }, thinning: { min: 10, max: 20 } }, watering: 'moderate', harvest: { min: 50, max: 70 }, sunlight: 'fullSun', cold: 'medium', heat: 'low', seasons: [['spring', 3, 6, 'directSow'], ['autumn', 8, 9, 'directSow']] }),
+]

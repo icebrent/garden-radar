@@ -4,6 +4,7 @@ html { min-width: 0; background: var(--background); }
 body { margin: 0; min-width: 0; min-height: 100vh; background: var(--background); }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
 h1, h2, p { margin-top: 0; }
 .app-shell { min-height: 100vh; overflow-x: clip; padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
@@ -97,12 +98,12 @@ h1, h2, p { margin-top: 0; }
 .season-card--consider { border-left-color: var(--info); }
 .season-card--wait { border-left-color: var(--warning); }
 .season-card--notRecommended { border-left-color: #899189; }
-.season-card__header { display: flex; align-items: center; gap: 10px; }
-.season-card__header > div { min-width: 0; display: grid; gap: 2px; }
-.season-card__header h3 { margin: 0; font-size: 17px; }
-.season-card__header strong { color: var(--accent-strong); font-size: 11px; }
-.season-card--wait .season-card__header strong { color: var(--warning); }
-.season-card--notRecommended .season-card__header strong { color: var(--text-muted); }
+.season-card__detail { width: 100%; padding: 0; display: flex; align-items: center; gap: 10px; border: 0; color: inherit; background: transparent; text-align: left; }
+.season-card__detail > span:last-child { min-width: 0; display: grid; gap: 2px; }
+.season-card__detail h3 { margin: 0; font-size: 17px; }
+.season-card__detail strong { color: var(--accent-strong); font-size: 11px; }
+.season-card--wait .season-card__detail strong { color: var(--warning); }
+.season-card--notRecommended .season-card__detail strong { color: var(--text-muted); }
 .season-card__icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; color: var(--accent-strong); background: var(--accent-soft); border-radius: 10px; }
 .season-card > p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.55; }
 .season-card__facts { display: flex; flex-wrap: wrap; gap: 5px 12px; color: var(--text-muted); font-size: 11px; }
@@ -116,6 +117,36 @@ h1, h2, p { margin-top: 0; }
 .season-evidence__item--negative > span, .season-evidence__item--caution > span { color: var(--warning); }
 .season-evidence__item strong { display: block; font-size: 12px; }
 .season-evidence__item p { margin: 2px 0 0; color: var(--text-muted); line-height: 1.5; }
+.crop-detail { max-width: 760px; margin: 0 auto; }
+.crop-detail__hero { margin-bottom: 16px; display: flex; align-items: center; gap: 14px; }
+.crop-detail__hero h1 { margin: 0; font-size: clamp(29px, 8vw, 38px); letter-spacing: -.04em; }
+.crop-detail__icon { width: 52px; height: 52px; flex: none; display: grid; place-items: center; color: var(--accent-strong); background: var(--accent-soft); border-radius: 15px; }
+.crop-context { width: fit-content; margin-top: 7px; padding: 4px 8px; display: inline-flex; color: var(--accent-strong); background: var(--accent-soft); border-radius: 12px; font-size: 11px; font-weight: 750; }
+.crop-context--wait, .crop-context--notRecommended { color: var(--warning); background: #fff3e5; }
+.crop-fact-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.crop-fact-grid > div { min-width: 0; padding: 12px; display: flex; align-items: flex-start; gap: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.crop-fact-grid svg { flex: none; color: var(--accent); }
+.crop-fact-grid span { min-width: 0; display: grid; gap: 3px; color: var(--text-muted); font-size: 11px; }
+.crop-fact-grid strong { color: var(--text-primary); font-size: 12px; overflow-wrap: anywhere; }
+.crop-section { margin-top: 26px; }
+.crop-section > h2 { margin-bottom: 10px; font-size: 17px; }
+.crop-starting > p { margin-bottom: 5px; }
+.crop-window-list, .crop-rule-list, .crop-source-list { display: grid; gap: 8px; }
+.crop-window-list { margin-top: 15px; }
+.crop-window-list > div { padding: 10px; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; border-radius: 9px; background: #f5f7f4; font-size: 12px; }
+.crop-window-list span { color: var(--text-muted); text-align: right; }
+.crop-window-list small { grid-column: 1 / -1; color: var(--text-muted); line-height: 1.45; }
+.crop-rule-list article { padding: 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.crop-rule-list article > div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.crop-rule-list article span { color: var(--text-muted); font-size: 12px; }
+.crop-rule-list p, .crop-note { margin: 7px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.55; }
+.crop-harvest { margin: 0 0 4px; color: var(--accent-strong); font-size: 22px; font-weight: 800; }
+.crop-source-list a { min-width: 0; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--border); border-radius: 12px; color: inherit; background: var(--surface); text-decoration: none; }
+.crop-source-list a > span:first-child { min-width: 0; display: grid; gap: 3px; }
+.crop-source-list strong, .crop-source-list small { overflow-wrap: anywhere; }
+.crop-source-list small { color: var(--text-muted); }
+.crop-source-list svg { flex: none; color: var(--accent); }
+.crop-detail__action { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); margin: 28px 0 0; padding: 10px; display: grid; border: 1px solid var(--border); border-radius: 14px; background: rgb(255 255 255 / .94); backdrop-filter: blur(12px); }
 .panel { padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 3px 14px rgb(26 39 32 / .035); }
 .form { display: grid; gap: 17px; }
 .field { display: grid; gap: 7px; color: var(--text-primary); font-size: 13px; font-weight: 700; }
@@ -215,6 +246,6 @@ h1, h2, p { margin-top: 0; }
   .season-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toast { left: 108px; bottom: 24px; }
 }
-@media (max-width: 480px) { .detail-title { display: grid; } .detail-title .button { width: 100%; } .form-actions { display: grid; } .modal__actions { display: grid; grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .detail-title { display: grid; } .detail-title .button { width: 100%; } .form-actions { display: grid; } .modal__actions { display: grid; grid-template-columns: 1fr 1fr; } .crop-fact-grid { grid-template-columns: 1fr; } }
 @media (max-width: 340px) { .page { padding-left: 13px; padding-right: 13px; } .panel, .detail-header { padding: 15px; } .next-task__header, .location-search { grid-template-columns: 1fr; display: grid; } .weather-status { align-items: flex-start; flex-wrap: wrap; } .weather-status .button { margin-left: 27px; } .weather-evidence > div { grid-template-columns: auto auto; } .weather-evidence small { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

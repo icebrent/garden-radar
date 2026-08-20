@@ -36,8 +36,12 @@ export function actionableTasks({ planting, activities, crop, today }: TaskDeriv
     const hasAfterTransplant = (type: ActivityType) => relevant.some(activity => activity.type === type && activity.occurredAt >= transplanted.occurredAt)
     const establishment = rules.establishmentCheck
     if (establishment && today <= addDays(transplanted.occurredAt, establishment.window.max)) tasks.push(windowTask(planting, establishment, '检查缓苗情况', '观察叶片状态与新生长，确认植株正在恢复。', transplanted.occurredAt, establishment.window, today, 'custom', ['叶片没有持续萎蔫', '观察到新的生长迹象']))
-    if (!hasAfterTransplant('fertilized') && rules.firstFertilizing) tasks.push(windowTask(planting, rules.firstFertilizing, '第一次追肥', '移栽稳定后可根据长势进行第一次追肥。', transplanted.occurredAt, rules.firstFertilizing.window, today, 'fertilized', ['确认植株已经恢复生长']))
-    if (!hasAfterTransplant('supported') && rules.supportCheck) tasks.push(windowTask(planting, rules.supportCheck, '检查是否需要搭架', '在植株倒伏前准备支撑。', transplanted.occurredAt, rules.supportCheck.window, today, 'supported', ['观察植株高度与倒伏风险']))
+    if (!hasAfterTransplant('fertilized') && rules.firstFertilizing && rules.firstFertilizing.anchor !== 'germinated') tasks.push(windowTask(planting, rules.firstFertilizing, '第一次追肥', '移栽稳定后可根据长势进行第一次追肥。', transplanted.occurredAt, rules.firstFertilizing.window, today, 'fertilized', ['确认植株已经恢复生长']))
+    if (!hasAfterTransplant('supported') && rules.supportCheck && rules.supportCheck.anchor !== 'germinated') tasks.push(windowTask(planting, rules.supportCheck, '检查是否需要搭架', '在植株倒伏前准备支撑。', transplanted.occurredAt, rules.supportCheck.window, today, 'supported', ['观察植株高度与倒伏风险']))
+  }
+  if (germinated) {
+    if (!has('fertilized') && rules.firstFertilizing?.anchor === 'germinated') tasks.push(windowTask(planting, rules.firstFertilizing, '第一次追肥', '幼苗稳定后可根据长势判断是否追肥。', germinated.occurredAt, rules.firstFertilizing.window, today, 'fertilized', ['确认植株生长稳定']))
+    if (!has('supported') && rules.supportCheck?.anchor === 'germinated') tasks.push(windowTask(planting, rules.supportCheck, '检查是否需要搭架', '在藤蔓倒伏或缠绕前准备支撑。', germinated.occurredAt, rules.supportCheck.window, today, 'supported', ['观察藤蔓长度与攀援需要']))
   }
   const severity = { warning: 0, attention: 1, info: 2 }
   return tasks.sort((a, b) => severity[a.severity] - severity[b.severity] || (a.suggestedWindow?.start ?? '').localeCompare(b.suggestedWindow?.start ?? ''))
