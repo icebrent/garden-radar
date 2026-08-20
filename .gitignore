@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.vercel/
+.env
+.env.*
+
+# Local secrets and credentials
+secrets/
+credentials/
+credentials*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor and system files
+.idea/
+.vscode/
+*.local
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
+coverage/
