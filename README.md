@@ -1,10 +1,10 @@
 # Garden Radar
 
-Garden Radar 是一个面向家庭种植的本地优先 Radar Series Web App。它以 `Garden → Planting → Activity → Base DerivedTask` 为核心模型，再用独立天气证据生成 Weather Advice，回答“原本该做什么，以及这几天天气是否值得改变做法”。
+Garden Radar 是一个面向家庭种植的本地优先 Radar Series Web App。它以 `Garden → Planting → Activity → Base DerivedTask` 为核心模型，用独立天气证据生成 Weather Advice，并通过 Season Recommendation 回答“这个 Garden 现在是不是适合开始种某种作物”。
 
 ## 当前阶段
 
-Milestone 2 Weather Intelligence 已实现：
+Milestone 3 Season Radar 已实现：
 
 - React、TypeScript strict、Vite、Lucide React 和 Vitest 工程骨架。
 - 移动端 5 入口 Bottom Navigation 与桌面 rail；Garden Radar 使用独立的克制绿色 accent roles。
@@ -30,8 +30,16 @@ Milestone 2 Weather Intelligence 已实现：
 - 第一版集中实现高温、低温、明显降雨、持续少雨、强风五类 conservative heuristic，并保留 stable `weatherRuleId`、目标 `taskId` / base `ruleId` 和日期、数值、单位明确的 Weather Evidence。
 - CropProfile 的 `minimumNightTemperatureC`、`coldTolerance` / `heatTolerance`，Garden environment 与 Planting growingMethod 会参与判断；室内不做室外雨风和温度强判断，温室温度仅作降级参考，花盆比地栽更容易收到水分检查提示。
 - Radar 以“天气影响”和“基础种植建议”分层显示，Planting Detail 在基础下一步下展示相关天气提醒与证据；基础 DerivedTask 不会被删除，`ruleId` 和 `suggestedWindow` 不会被天气修改。
+- 独立 `SeasonRecommendation` 领域模型保存四级可解释状态（推荐、可以考虑、再等等、当前不推荐）、建议开始方式、基础/天气/风险 Evidence 与参考收获天数；它只在运行时推导，不进入 `AppData`、localStorage、导入或导出。
+- 纯函数 Season engine 使用 CropProfile `seasonalWindows`、Garden 日照/环境、当前日期与可选的 7 日 `WeatherSnapshot`；支持普通、边界、跨年、多窗口和 approaching window，并以稳定顺序输出每种作物唯一一张卡片。
+- 每个 `seasonalWindow` 已补上 stable rule ID、现有可靠来源引用、applicability 与必要 evidence note。静态 CropProfile 结构变化不属于用户持久化 schema，因此 `schemaVersion` 保持 2。
+- 四级规则树以 seasonal window 为基础：窗口内且无明显冲突才可推荐；临近窗口最多提升到可以考虑；短期坏天气可削弱窗口内推荐，但短期好天气不能推翻明显错误的季节。
+- 温度 modifier 使用未来最多 7 天 `(daily min + daily max) / 2` 的近似日均温与 `sowingTemperatureC` 比较，并用 heat/cold tolerance 做小幅边界调整。该值不是土温、真实发芽温度或整个生长期预测。
+- Garden exposure 会显式降级不匹配作物。户外/阳台可直接使用天气修正，温室只作弱参考，室内不会因室外预报机械降级。
+- Weather loading、error、无地点或无 snapshot 时，Season 基础推荐立即可用；stale cache 可用但会标明过期并降低确定性，旧天气不会增强推荐。
+- Season 卡片提供稳定 category filter、可访问的展开 Evidence 和“开始种植”。后者只预填 crop、建议 start method 与 primary Garden，所有字段仍可修改，用户确认前不会创建 Planting 或 Activity；取消会返回 Season。
 
-Weather 不是 Activity，不会自动记录浇水、移栽、施肥或支撑，也不会自动修改计划。天气预报和 ET₀ 不代表花盆或地块的真实土壤湿度；当前产品只提示用户现场检查。Season weather scoring、AI、Push / Web Push、浏览器 Geolocation、传感器数据、导入确认 UI 与 20–30 CropProfile 扩充仍未实现。
+Weather 和 Season Recommendation 都不是 Activity，不会自动记录事实、创建 Planting、修改已有 Planting 或改变 DerivedTask。Season Radar 只判断“现在是否是合理的开始时机”，不预测整个生长期天气、确定收获日期、产量、病虫害、soil moisture、frost probability 或 growing degree days，也不提供伪精确评分。AI、Push / Web Push、浏览器 Geolocation、传感器数据、导入确认 UI 与 20–30 CropProfile 扩充仍未实现。
 
 ## 本地运行
 
@@ -54,7 +62,7 @@ npm run build
 
 - `src/models/`：Garden Radar 独立领域类型，不复用 Item lifecycle。
 - `src/data/crops/`：与 React 页面分离的作物知识规则、stable rule IDs 与来源 registry。
-- `src/utils/`：日期、阶段、基础任务与 Weather Advice 推导纯函数。
+- `src/utils/`：日期、阶段、基础任务、Weather Advice 与 Season Recommendation 推导纯函数。
 - `src/services/`：版本化用户数据存储，以及完全独立的天气、地理位置和 cache adapters。
 - `src/hooks/`：彼此独立的 AppData Provider 与 Weather Provider。
 - `src/components/` 与 `src/pages/`：Radar Series primitive、布局和页面。

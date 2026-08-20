@@ -5,10 +5,11 @@ import { actionableTasks } from '../../utils/tasks'
 import type { Activity, Planting } from '../../models/types'
 
 const rules = cropProfiles.flatMap(crop => Object.values(crop.taskRules).filter(rule => rule !== undefined))
+const seasonRules = cropProfiles.flatMap(crop => crop.seasonalWindows)
 
 describe('crop rule identity and provenance', () => {
   it('gives every task-producing rule a unique stable id', () => {
-    const ids = rules.map(rule => rule.id)
+    const ids = [...rules, ...seasonRules].map(rule => rule.id)
     expect(ids.every(id => /^[a-z0-9-]+\.[a-z0-9-]+$/.test(id))).toBe(true)
     expect(new Set(ids).size).toBe(ids.length)
   })
@@ -16,13 +17,13 @@ describe('crop rule identity and provenance', () => {
   it('uses unique sources without dangling source references', () => {
     const sourceIds = cropKnowledgeSources.map(source => source.id); const known = new Set(sourceIds)
     expect(new Set(sourceIds).size).toBe(sourceIds.length)
-    expect(rules.every(rule => (rule.sourceIds?.length ?? 0) > 0)).toBe(true)
-    expect(rules.flatMap(rule => rule.sourceIds ?? []).every(id => known.has(id))).toBe(true)
+    expect([...rules, ...seasonRules].every(rule => (rule.sourceIds?.length ?? 0) > 0)).toBe(true)
+    expect([...rules, ...seasonRules].flatMap(rule => rule.sourceIds ?? []).every(id => known.has(id))).toBe(true)
   })
 
   it('limits applicability to the supported coarse values', () => {
     expect(cropProfiles.every(crop => ['general', 'JP'].includes(crop.applicability))).toBe(true)
-    expect(rules.every(rule => ['general', 'JP'].includes(rule.applicability))).toBe(true)
+    expect([...rules, ...seasonRules].every(rule => ['general', 'JP'].includes(rule.applicability))).toBe(true)
   })
 
   it('traces every derived task back to a declared crop rule', () => {
