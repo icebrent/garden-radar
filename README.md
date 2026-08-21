@@ -6,8 +6,8 @@ Garden Radar 是一个面向家庭园艺的 local-first Radar Series PWA。它�
 
 - Radar 首页突出当前值得关注的基础种植任务与独立 Weather Advice。
 - 管理 Garden、Planting 与 Activity；支持活动纠正、删除与可靠 Undo。
-- Season Radar 基于月份、Garden 环境、27 个静态 CropProfile 与可选天气证据生成可解释推荐。
-- Crop Detail 展示开始窗口、生长规则、收获参考和 31 个知识来源的 provenance。
+- Season Radar 基于月份、Garden 环境、37 个静态 CropProfile 与可选天气证据生成可解释推荐。
+- Crop Detail 展示开始窗口、生长规则、收获参考和 41 个知识来源的 provenance。
 - 可安装为 PWA；app shell 与静态知识可离线读取，所有核心业务写入都只依赖本地数据。
 - 使用 `GR1` 备份码和文件完成跨浏览器 origin 的导出与恢复。
 
@@ -25,7 +25,9 @@ Garden Radar 严格区分五类数据：
 
 ## 作物知识
 
-内置 27 个家庭园艺 CropProfile，覆盖叶菜、根菜、果菜、豆类与香草。规则引用 31 个政府、大学推广机构、可信农业组织或种苗栽培资料来源。规则值是为产品模型做的保守规范化，并非来源原文或绝对农艺要求。
+内置 37 个家庭园艺 CropProfile，覆盖叶菜、根菜、果菜、豆类与香草。规则引用 41 个政府、大学推广机构、可信农业组织或种苗栽培资料来源，并以 `general`、`JP` 或 `CN` 标记粗粒度适用背景。规则值是为产品模型做的保守规范化，并非来源原文或绝对农艺要求。
+
+活动记录聚焦会改变阶段或后续任务的里程碑与操作；日常浇水不作为 Activity 类型。作物的浇水倾向与干燥天气检查提醒仍是独立的运行时建议。
 
 ## 数据与隐私
 

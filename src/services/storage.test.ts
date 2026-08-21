@@ -5,6 +5,10 @@ const legacy = { schemaVersion: 1, gardens: [{ id: 'g1', name: '旧菜园', lati
 
 describe('storage', () => {
   it('accepts current schema v2 data', () => expect(isAppData(freshData())).toBe(true))
+  it('rejects the removed watered activity type', () => {
+    const current = migrateData(legacy)!
+    expect(isAppData({ ...current, activities: [{ ...current.activities[0], type: 'watered' }] })).toBe(false)
+  })
   it('rejects invalid relationships', () => expect(isAppData({ ...freshData(), preferences: { ...freshData().preferences, primaryGardenId: 'missing' } })).toBe(false))
   it('migrates supported v1 values and normalizes renamed enums', () => expect(migrateData(legacy)).toMatchObject({ schemaVersion: 2, gardens: [{ environment: 'outdoor', exposure: 'lowSun' }], plantings: [{ initialStage: 'sowing', status: 'active', growingMethod: 'inGround' }] }))
   it('loads v1 from the legacy key when v2 is absent', () => { const storage = { getItem: (key: string) => key === 'garden-radar:data:v1' ? JSON.stringify(legacy) : null }; expect(loadData(storage)).toMatchObject({ schemaVersion: 2, plantings: [{ id: 'p1' }] }) })

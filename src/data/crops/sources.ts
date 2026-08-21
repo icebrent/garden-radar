@@ -32,6 +32,16 @@ export const cropKnowledgeSources: CropKnowledgeSource[] = [
   { id: 'rhs.rocket', title: 'How to grow rocket', organization: 'Royal Horticultural Society', url: 'https://www.rhs.org.uk/vegetables/rocket/grow-your-own', region: 'general' },
   { id: 'rhs.beetroot', title: 'How to grow beetroot', organization: 'Royal Horticultural Society', url: 'https://www.rhs.org.uk/vegetables/beetroot/grow-your-own', region: 'general' },
   { id: 'rhs.courgette', title: 'How to grow courgettes', organization: 'Royal Horticultural Society', url: 'https://www.rhs.org.uk/vegetables/courgettes/grow-your-own', region: 'general' },
+  { id: 'cn.celery', title: '芹菜的实用栽培技术', organization: '贵州省农业科学院园艺研究所', url: 'https://sy.nynct.guizhou.gov.cn/pxzt/202410/P020241031544638037063.pdf', region: 'CN', notes: '用于中国芹菜的冷凉适温、育苗、追肥与中国季节背景。' },
+  { id: 'umn.chinese-cabbage', title: 'Growing Chinese cabbage and bok choy in home gardens', organization: 'University of Minnesota Extension', url: 'https://extension.umn.edu/vegetables/growing-chinese-cabbage-and-bok-choy', region: 'general', notes: '用于大白菜的冷凉季节、直播、间苗、稳定水分与成熟背景；中国月级窗口作保守规范化。' },
+  { id: 'umn.cauliflower', title: 'Growing cauliflower in home gardens', organization: 'University of Minnesota Extension', url: 'https://extension.umn.edu/vegetables/growing-cauliflower', region: 'general', notes: '用于花椰菜的春秋播种、育苗移栽、冷凉温度与稳定水分背景。' },
+  { id: 'umn.sugar-snap-pea', title: 'Growing peas in home gardens', organization: 'University of Minnesota Extension', url: 'https://extension.umn.edu/vegetables/growing-peas', region: 'general', notes: '明确区分普通豌豆、荷兰豆与甜脆豌豆；用于食荚甜脆豌豆的冷凉生长与收获背景。' },
+  { id: 'cn.stem-lettuce', title: '莴笋栽培技术如何掌握？', organization: '上海市农业农村委员会', url: 'https://nyncw.sh.gov.cn/bwbdzzl/20190214/0009-114352.html', region: 'CN', notes: '明确莴笋是茎用莴苣，支持冷凉适温、育苗定植和忌高温背景。' },
+  { id: 'cn.red-tsai-tai', title: 'HNZ009-2012 红菜薹早熟栽培技术规程', organization: '湖南省农业农村厅', url: 'https://agri.hunan.gov.cn/agri/ztzl/nyjsgc/gcxz/202111/t20211108_21026076.html', region: 'CN', notes: '用于红菜薹的育苗、秋季栽培和早熟收获背景。' },
+  { id: 'cn.green-tsai-tai', title: 'DB4209/T 48-2024 板蓝根青菜薹栽培技术规程', organization: '全国标准信息公共服务平台', url: 'https://std.samr.gov.cn/db/search/stdDBDetailedCNF?id=2BAABCECF290E360E06397BE0A0A801B', region: 'CN', notes: '青菜薹的现有标准具有品种与地域背景；产品范围按保守通用菜薹规则归一化。' },
+  { id: 'cn.white-tsai-tai', title: '白菜薹双季栽培技术规程', organization: '全国标准信息公共服务平台', url: 'https://std.samr.gov.cn/db/search/stdDBDetailed?id=03B64DCAA29B4385E06397BE0A0ADB3E', region: 'CN', notes: '用于白菜薹的双季栽培与菜薹收获背景；具体品种时机优先于通用月级窗口。' },
+  { id: 'cn.yellow-heart-tatsoi', title: '央视7套来淮拍摄“黄心乌”特色蔬菜', organization: '淮南市人民政府', url: 'https://huainan.gov.cn/zwgk/jrhn/5163043.html', region: 'CN', notes: '明确黄心乌是沿淮地方乌塌菜类型，以露地秋播、冬收和耐寒为主要背景。' },
+  { id: 'cn.choy-sum', title: 'DB21/T 1655-2025 菜心生产技术规程', organization: '辽宁省农业农村厅', url: 'https://nync.ln.gov.cn/nync/attachDir/2025/03/2025031716285346894.pdf', region: 'CN', notes: '支持菜心的春夏秋露地、直播或育苗、间苗、苗龄、温度和 35–75 天生育期。' },
 ]
 
 export const cropKnowledgeSourceById = (id: string) => cropKnowledgeSources.find(source => source.id === id)

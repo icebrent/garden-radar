@@ -21,14 +21,16 @@ describe('crop rule identity and provenance', () => {
 
   it('uses unique sources without dangling source references', () => {
     const sourceIds = cropKnowledgeSources.map(source => source.id); const known = new Set(sourceIds)
+    expect(cropKnowledgeSources).toHaveLength(41)
     expect(new Set(sourceIds).size).toBe(sourceIds.length)
     expect([...rules, ...seasonRules].every(rule => (rule.sourceIds?.length ?? 0) > 0)).toBe(true)
     expect([...rules, ...seasonRules].flatMap(rule => rule.sourceIds ?? []).every(id => known.has(id))).toBe(true)
   })
 
   it('limits applicability to the supported coarse values', () => {
-    expect(cropProfiles.every(crop => ['general', 'JP'].includes(crop.applicability))).toBe(true)
-    expect([...rules, ...seasonRules].every(rule => ['general', 'JP'].includes(rule.applicability))).toBe(true)
+    expect(cropProfiles.every(crop => ['general', 'JP', 'CN'].includes(crop.applicability))).toBe(true)
+    expect([...rules, ...seasonRules].every(rule => ['general', 'JP', 'CN'].includes(rule.applicability))).toBe(true)
+    expect(['chinese-celery', 'napa-cabbage', 'stem-lettuce', 'red-tsai-tai', 'green-tsai-tai', 'white-tsai-tai', 'yellow-heart-tatsoi', 'choy-sum'].every(id => cropProfileById(id)?.applicability === 'CN')).toBe(true)
   })
 
   it('traces every derived task back to a declared crop rule', () => {
@@ -38,7 +40,7 @@ describe('crop rule identity and provenance', () => {
   })
 
   it('validates every profile, range, month and optional rule across the registry', () => {
-    expect(cropProfiles).toHaveLength(27)
+    expect(cropProfiles).toHaveLength(37)
     expect(new Set(cropProfiles.map(crop => crop.id)).size).toBe(cropProfiles.length)
     for (const crop of cropProfiles) {
       expect(crop.displayName.trim()).not.toBe(''); expect(['leafy', 'root', 'fruiting', 'herb', 'legume']).toContain(crop.category)
@@ -51,7 +53,11 @@ describe('crop rule identity and provenance', () => {
   })
 
   it('covers balanced household crop categories', () => {
-    expect(Object.fromEntries(['leafy', 'root', 'fruiting', 'legume', 'herb'].map(category => [category, cropProfiles.filter(crop => crop.category === category).length]))).toEqual({ leafy: 9, root: 4, fruiting: 6, legume: 3, herb: 5 })
+    expect(Object.fromEntries(['leafy', 'root', 'fruiting', 'legume', 'herb'].map(category => [category, cropProfiles.filter(crop => crop.category === category).length]))).toEqual({ leafy: 18, root: 4, fruiting: 6, legume: 4, herb: 5 })
+  })
+
+  it('includes every requested crop under a stable distinct id', () => {
+    expect(['chinese-celery', 'napa-cabbage', 'cauliflower', 'sugar-snap-pea', 'stem-lettuce', 'red-tsai-tai', 'green-tsai-tai', 'white-tsai-tai', 'yellow-heart-tatsoi', 'choy-sum'].map(id => cropProfileById(id)?.displayName)).toEqual(['中国芹菜', '大白菜', '花椰菜', '甜脆豌豆', '莴笋', '红菜薹', '青菜薹', '白菜薹', '黄心乌', '菜心'])
   })
 })
 

@@ -4,7 +4,7 @@ export type StartType = 'directSow' | 'seedling' | 'transplant' | 'established'
 export type GrowingMethod = 'inGround' | 'container'
 export type PlantingStage = 'sowing' | 'germination' | 'seedling' | 'establishment' | 'vegetative' | 'flowering' | 'fruiting' | 'harvesting' | 'completed'
 export type PlantingStatus = 'active' | 'completed' | 'archived'
-export type ActivityType = 'sowed' | 'germinated' | 'thinned' | 'transplanted' | 'watered' | 'fertilized' | 'supported' | 'pruned' | 'flowered' | 'fruitSet' | 'harvested' | 'custom'
+export type ActivityType = 'sowed' | 'germinated' | 'thinned' | 'transplanted' | 'fertilized' | 'supported' | 'pruned' | 'flowered' | 'fruitSet' | 'harvested' | 'custom'
 
 export interface Garden {
   id: string

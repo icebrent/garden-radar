@@ -7,7 +7,7 @@ import type { ActivityType } from '../models/types'
 import { today } from '../utils/date'
 import { activityLabels } from '../utils/display'
 
-const activityTypes: ActivityType[] = ['sowed', 'germinated', 'thinned', 'transplanted', 'watered', 'fertilized', 'supported', 'pruned', 'flowered', 'fruitSet', 'harvested', 'custom']
+const activityTypes: ActivityType[] = ['sowed', 'germinated', 'thinned', 'transplanted', 'fertilized', 'supported', 'pruned', 'flowered', 'fruitSet', 'harvested', 'custom']
 
 export function RecordActivityPage({ plantingId, onBack, onDone }: { plantingId: string; onBack: () => void; onDone: () => void }) {
   const { data, addActivity } = useAppData(); const planting = data.plantings.find(item => item.id === plantingId); const [type, setType] = useState<ActivityType>('germinated'); const [date, setDate] = useState(today()); const [note, setNote] = useState('')

@@ -4,7 +4,7 @@ export type Tolerance = 'low' | 'medium' | 'high'
 
 export interface DayRange { min: number; max: number }
 export interface TemperatureRange { min: number; max: number }
-export type CropApplicability = 'general' | 'JP'
+export type CropApplicability = 'general' | 'JP' | 'CN'
 export interface CropKnowledgeSource { id: string; title: string; organization?: string; url?: string; region?: CropApplicability; notes?: string }
 export interface CropRuleBase { id: string; sourceIds?: string[]; applicability: CropApplicability; evidenceNote?: string }
 export interface SeasonalWindow extends CropRuleBase { startMonth: number; endMonth: number; startMethod: 'directSow' | 'seedling' | 'either' }

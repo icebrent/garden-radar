@@ -74,7 +74,10 @@ export function recommendCropStart({ crop, garden, weather, weatherStatus = weat
     const item = evidence('sunlight', difference >= 2 ? 'negative' : 'caution', 'Garden 光照可能不足', '当前 Garden 光照低于该作物的基础要求，实际结果还会受朝向、遮挡和补光影响。', SEASON_RULE_IDS.sunlightLimited)
     warnings.push(item); level = difference >= 2 ? 'notRecommended' : downgrade(level)
   }
-  if (crop.applicability === 'JP') baseReasons.push(evidence('applicability', 'neutral', '规则适用背景', '该季节窗口主要参考日本家庭园艺条件；Garden 与天气仍是本地判断依据。', SEASON_RULE_IDS.applicability, match.window.id))
+  if (crop.applicability !== 'general') {
+    const region = crop.applicability === 'JP' ? '日本' : '中国'
+    baseReasons.push(evidence('applicability', 'neutral', '规则适用背景', `该季节窗口主要参考${region}家庭园艺与栽培条件；Garden 与天气仍是本地判断依据。`, SEASON_RULE_IDS.applicability, match.window.id))
+  }
   const sheltered = garden.environment === 'indoor' || garden.environment === 'greenhouse'
   if (garden.environment === 'indoor') weatherReasons.push(evidence('environment', 'neutral', '室内天气仅作弱参考', '室内环境与室外预报可能明显不同，不使用室外温度强行降级。', SEASON_RULE_IDS.indoor))
   else if (garden.environment === 'greenhouse') weatherReasons.push(evidence('environment', 'neutral', '温室天气仅作弱参考', '温室内部温度可能与室外预报不同，请以现场测量为准。', SEASON_RULE_IDS.sheltered))
