@@ -264,7 +264,7 @@ h1, h2, p { margin-top: 0; }
   .app-rail { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 92px; padding: 0 8px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; background: rgb(255 255 255 / .96); border-right: 1px solid var(--border); backdrop-filter: blur(16px); }
   .brand { width: 100%; height: 92px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; text-align: center; }
   .brand__icon { width: 40px; height: 40px; display: grid; place-items: center; color: var(--accent-strong); background: var(--accent-soft); border-radius: 12px; }
-  .brand__name { color: var(--text-primary); font-size: 13px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  .brand__name { width: 100%; color: var(--text-primary); font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .03em; }
   .primary-nav { position: static; width: 100%; height: auto; padding: 0; grid-template-columns: 1fr; grid-auto-rows: 64px; align-content: start; border: 0; background: transparent; backdrop-filter: none; }
   .primary-nav button { border-radius: 12px; }
   .primary-nav button.active { background: var(--accent-soft); }
