@@ -11,7 +11,7 @@ h1, h2, p { margin-top: 0; }
 .app-main { width: 100%; max-width: 960px; margin: 0 auto; }
 .app-rail { display: contents; }
 .brand { display: none; }
-.page { padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+.page { padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
 .page--form { max-width: 700px; margin: 0 auto; }
 .page-header { padding: 8px 0 22px; }
 .eyebrow { display: block; margin-bottom: 7px; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .15em; }
@@ -75,7 +75,7 @@ h1, h2, p { margin-top: 0; }
 .foundation-card h2 { margin-bottom: 7px; font-size: 17px; }
 .empty-state p { max-width: 440px; margin: 7px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
 .empty-state > .button { margin-top: 16px; }
-.section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.section-heading { min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .section-heading h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.015em; }
 .section-heading span { min-width: 25px; height: 25px; padding: 0 7px; display: grid; place-items: center; color: var(--text-muted); background: #e7ebe7; border-radius: 20px; font-size: 12px; }
 .task-grid { display: grid; gap: 8px; }
