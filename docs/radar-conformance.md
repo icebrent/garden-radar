@@ -4,7 +4,7 @@ Review target: Garden Radar `0.1.0` product candidate. Canonical specification: 
 
 ## MUST
 
-All reviewed MUST rules pass after the following productization fixes:
+The following contracts have implementation and targeted validation evidence. This is not a blanket certification of every Series rule or native-device behavior:
 
 - Series identity remains “现在值得关注”; Weather stays an evidence layer and does not become the home-page product identity.
 - Mobile form controls remain at least 16px. Semantic color roles, visible text hierarchy, focus rings, danger roles and non-color status labels remain present.
@@ -19,7 +19,7 @@ All reviewed MUST rules pass after the following productization fixes:
 - External Crop sources use labelled links, `target="_blank"` and `rel="noopener noreferrer"`.
 - Domain types, Weather cache, static Crop Knowledge, derived state and GR1 container remain separate.
 
-Automated evidence: TypeScript strict checking; 83 Vitest tests; production build; manifest identity/icon tests; GR1 round-trip, corruption, schema and v1-through-GR1 migration tests; storage failure tests. Browser evidence: main product flow, responsive widths, import/destructive Dialog focus/Escape/focus restore and long GR1 textarea behavior.
+Automated evidence refreshed on 2026-10-11: TypeScript strict checking; 85 Vitest tests; production build; manifest identity/icon tests; GR1 round-trip, corruption, schema and v1-through-GR1 migration tests; storage failure tests. Earlier milestone browser evidence covered the main product flow, responsive widths, import/destructive Dialog focus/Escape/focus restore and long GR1 textarea behavior. Current browser regression evidence is listed separately below.
 
 ## Identity and home semantics follow-up (2026-10-11)
 
@@ -33,16 +33,26 @@ Source review against `item-radar-app/RADAR_SERIES.md` sections 2.2, 3.7 and 3.8
 ## SHOULD deviations
 
 Deviation:
-- Rule: 同级 expandable card 默认一次只展开一个。
+- Token: Expandable card sibling expansion policy (section 6.10).
+- Default: Only one sibling card expanded at a time.
+- Actual: Multiple Season Evidence cards can remain expanded; category and expansion state survive detail return.
 - Reason: Season Evidence 的明确任务包含比较多个作物的开始依据；强制关闭上一张卡会增加反复操作。
-- Alternative behavior: 每张卡独立保持展开状态，按钮仍具有 `aria-expanded` / `aria-controls`，切换页面与详情返回时保留上下文。
 - Scope: Season Recommendation cards only.
 
-Deviation:
-- Rule: Toast 在 hover/focus 时应暂停自动关闭计时。
-- Reason: 当前非 Undo Toast 只承载短句操作反馈，Undo 已使用更长 7 秒窗口；本里程碑不扩展 Toast 状态机。
-- Alternative behavior: 普通 Toast 保持 5 秒、Undo 7 秒，并始终提供可见关闭按钮和合适 live-region。
-- Scope: Garden Radar Toast timing only.
+The previous Toast timing deviation is retired: both hover and focus now pause the remaining timeout, including the Undo window. Normal messages retain a 5-second window and Undo messages a 7-second window; new messages start a fresh window.
+
+## Conformance fixes and current browser evidence (2026-10-11)
+
+- Desktop Brand explicitly displays `Garden` / `Radar` on two centered lines and exposes the full accessible product name. The error fallback now also uses canonical `Garden Radar` casing.
+- Mobile active navigation uses `accent`; desktop active navigation retains `accent-strong` and its soft surface. Existing shared Header, EmptyState, Button and Section Heading defaults remain intact.
+- Invalid backup text or unreadable files retain input, mark the restore field invalid, and focus/scroll to that field without smooth motion. Restore still validates before confirmation and performs no write on failure or cancellation.
+- Geocoding distinguishes an empty result from a request/service failure, with different messages and status/alert feedback. Browser regression uses intercepted responses, not live provider availability.
+- Compact page padding retains side safe-area insets. Desktop rail/content offsets retain the left inset, and desktop page/Toast account for relevant top/right/bottom insets.
+- Modal background sibling branches are inert while open and restore their previous state on close. Focus containment also handles attempted external focus and Tab from outside the dialog. Toast is below the modal backdrop and its actions cannot bypass confirmation.
+- Season expansion glyphs use a 180ms transition; reduced motion disables its effective motion. Dialog/backdrop/Toast use existing short entry animations and immediate unmount on dismissal; there is no delayed exit interaction.
+- `scripts/check-radar-ui.mjs` passed in local headless Chrome at 320/390/700/768/1024 widths: home overflow and Header/nav tokens, explicit Brand lines/name, invalid-import focus, empty/error search feedback, dialog initial focus/Tab/Escape/background containment/focus restore/body lock, Toast hover/focus pause and resume, and reduced-motion CSS. No page runtime errors were observed.
+
+These checks establish targeted browser behavior, not full screenshot parity against Item/Time Radar. Native font availability, device keyboard behavior and nonzero physical safe-area insets still require platform-specific review. Real-device PWA checks remain below.
 
 ## Optional / future
 
@@ -51,4 +61,4 @@ Deviation:
 - Lighthouse PWA/performance audit in an environment that exposes installability and service worker inspection.
 - Optional non-blocking install CTA only if future user testing shows browser UI is insufficient.
 
-None of these optional items changes the current domain model or blocks the documented Radar Series MUST conformance result.
+These follow-ups do not change the current domain model. They remain unverified platform evidence rather than completed checks.

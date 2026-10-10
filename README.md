@@ -97,6 +97,16 @@ git diff --check
 
 测试覆盖领域推导、Weather、Season、storage migration、GR1 round-trip/corruption/import safety、作物知识一致性与 PWA manifest。Radar Series 审查记录见 [docs/radar-conformance.md](docs/radar-conformance.md)。
 
+当前自动化检查包含 85 项 Vitest 测试。另提供 `scripts/check-radar-ui.mjs` 浏览器回归脚本，验证窄屏布局、Brand、导入错误定位、地点搜索状态、Dialog 焦点和 Toast 暂停计时。先在另一个终端运行 `npm run preview -- --host 127.0.0.1 --port 4178 --strictPort`，再运行：
+
+```powershell
+# 需要可解析的 Playwright 模块与 Chromium；也可使用已有 Chrome。
+$env:RADAR_BROWSER_CHANNEL = 'chrome'
+node scripts/check-radar-ui.mjs
+```
+
+Playwright 属于可选验证工具，不是应用依赖。模块来自外部工具目录时，通过 `PLAYWRIGHT_MODULE` 指定其 `index.mjs` 的绝对 `file:///` URL；使用其他预览地址时设置 `RADAR_PREVIEW_URL`。脚本使用隔离浏览器上下文并拦截地点搜索响应，不读取日常浏览器数据。浏览器回归不能代替真实设备的 PWA、键盘和 safe-area 验收。
+
 ## Architecture
 
 - `src/models/`：Garden Radar 独立领域类型。

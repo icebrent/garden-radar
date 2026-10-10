@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+
+// Use an installed Playwright or an explicit module URL from a tooling bundle.
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright')
+const browser = await chromium.launch({ headless: true, ...(process.env.RADAR_BROWSER_CHANNEL ? { channel: process.env.RADAR_BROWSER_CHANNEL } : {}) })
+const context = await browser.newContext({ serviceWorkers: 'block' })
+const page = await context.newPage()
+const errors = []
+page.on('pageerror', error => errors.push(error.message))
+const url = process.env.RADAR_PREVIEW_URL ?? 'http://127.0.0.1:4178/'
+try {
+  await page.goto(url)
+  for (const width of [320, 390, 700, 768, 1024]) {
+    await page.setViewportSize({ width, height: 800 })
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `overflow at ${width}px`)
+    const home = page.getByRole('navigation').getByRole('button', { name: '首页' })
+    assert.equal(await home.getAttribute('aria-current'), 'page')
+    assert.equal(await home.evaluate(element => getComputedStyle(element).color), width < 700 ? 'rgb(57, 118, 83)' : 'rgb(40, 92, 62)')
+    assert.equal(await page.locator('.radar-summary h1').evaluate(element => getComputedStyle(element).fontSize), width < 700 ? '26px' : '28px')
+    if (width >= 700) {
+      assert.deepEqual(await page.locator('.brand__name > span').allTextContents(), ['Garden', 'Radar'])
+      assert.equal(await page.getByRole('complementary', { name: 'Garden Radar' }).count(), 1)
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.getByRole('navigation').getByRole('button', { name: '设置' }).click()
+  const importArea = page.getByRole('textbox', { name: '恢复备份' })
+  await importArea.fill('invalid backup')
+  await page.getByRole('button', { name: '检查并恢复' }).click()
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-invalid') === 'true')
+  assert.equal(await importArea.evaluate(element => element === document.activeElement), true)
+  assert.equal(await page.getByRole('dialog').count(), 0)
+  // No matching place is distinct from an unavailable service; no real network.
+  await page.route('**/geocoding-api.open-meteo.com/**', route => route.fulfill({ json: { results: [] } }))
+  await page.getByRole('textbox', { name: '天气地点', exact: true }).fill('nowhere')
+  await page.getByRole('button', { name: '搜索天气地点' }).click()
+  await page.getByText('未找到匹配地点，请修改关键词后重试。').waitFor()
+  await page.unroute('**/geocoding-api.open-meteo.com/**')
+  await page.route('**/geocoding-api.open-meteo.com/**', route => route.fulfill({ status: 503, body: 'unavailable' }))
+  await page.getByRole('button', { name: '搜索天气地点' }).click()
+  await page.getByText('地点服务暂时不可用，请检查网络后重试。').waitFor()
+  // Generate a Toast and pause its timeout while a modal prevents background focus.
+  await page.clock.install()
+  await page.getByRole('button', { name: '导出备份', exact: true }).click()
+  const toast = page.locator('.toast')
+  await toast.waitFor()
+  await toast.hover()
+  await page.clock.fastForward(8000)
+  assert.equal(await toast.count(), 1, 'hover pauses Toast')
+  await page.getByRole('button', { name: '关闭提示' }).focus()
+  await page.mouse.move(0, 0)
+  await page.clock.fastForward(8000)
+  assert.equal(await toast.count(), 1, 'focus pauses Toast independently of hover')
+  await page.getByRole('button', { name: '清空所有数据', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), '取消')
+  assert.equal(await page.evaluate(() => document.body.style.overflow), 'hidden')
+  await page.evaluate(() => document.querySelector('.toast button').focus())
+  assert.equal(await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))), true)
+  await page.keyboard.press('Shift+Tab')
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), '清空所有数据')
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), '取消')
+  await page.keyboard.press('Escape')
+  assert.equal(await dialog.count(), 0)
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), '清空所有数据')
+  assert.equal(await page.evaluate(() => document.body.style.overflow), '')
+  await page.clock.fastForward(6000)
+  assert.equal(await toast.count(), 0, 'Toast resumes after interaction')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await page.locator('.button').first().evaluate(element => getComputedStyle(element).transitionDuration), '1e-05s')
+  assert.deepEqual(errors, [])
+  console.log('Radar UI checks passed: responsive hierarchy, Brand, import focus, search states, modal containment, Toast pause/resume, reduced motion.')
+} finally {
+  await context.close()
+  await browser.close()
+}
