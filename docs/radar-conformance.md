@@ -21,6 +21,15 @@ All reviewed MUST rules pass after the following productization fixes:
 
 Automated evidence: TypeScript strict checking; 83 Vitest tests; production build; manifest identity/icon tests; GR1 round-trip, corruption, schema and v1-through-GR1 migration tests; storage failure tests. Browser evidence: main product flow, responsive widths, import/destructive Dialog focus/Escape/focus restore and long GR1 textarea behavior.
 
+## Identity and home semantics follow-up (2026-10-11)
+
+Source review against `item-radar-app/RADAR_SERIES.md` sections 2.2, 3.7 and 3.8:
+
+- Desktop Brand and home Header identity use canonical `Garden Radar` casing. Existing typography and spacing remain unchanged; neither product-name selector applies an uppercase transform.
+- The shared Home destination is labelled “首页” in both mobile and desktop navigation. Internal `radar` route identifiers remain unchanged; non-Home destinations retain their domain labels.
+- The home Header keeps product identity (`Garden Radar`) separate from its task H1 (“现在值得关注”), supporting explanation and attention count. Base planting tasks and independent Weather Advice remain the home focus.
+- HTML title, manifest identity and Settings already use canonical `Garden Radar` casing.
+
 ## SHOULD deviations
 
 Deviation:
