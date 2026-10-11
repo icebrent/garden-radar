@@ -9,7 +9,7 @@ Garden Radar 是一个面向家庭园艺的 local-first Radar Series PWA。它�
 - Season Radar 基于月份、Garden 环境、37 个静态 CropProfile 与可选天气证据生成可解释推荐。
 - Crop Detail 展示开始窗口、生长规则、收获参考和 41 个知识来源的 provenance。
 - 可安装为 PWA；app shell 与静态知识可离线读取，所有核心业务写入都只依赖本地数据。
-- 使用 `GR1` 备份码和文件完成跨浏览器 origin 的导出与恢复。
+- 使用 `B1G` 备份码和文件完成跨浏览器 origin 的导出与恢复。
 
 ## 工作方式
 
@@ -19,7 +19,7 @@ Garden Radar 严格区分五类数据：
 2. 静态 Crop Knowledge：随应用版本发布，不写入用户数据。
 3. Weather cache：独立的短期外部数据缓存。
 4. Derived state：`currentStage`、`DerivedTask`、`SeasonRecommendation` 与 Weather Advice 在运行时重新计算。
-5. Backup container：`GR1` 只封装 `AppData`，容器版本不等于 `schemaVersion`。
+5. Backup container：`B1G` 只封装 `AppData`，容器版本不等于 `schemaVersion`。
 
 天气不会创建 Activity、改变基础规则或替代用户观察。Season Radar 判断合理的开始时机，不预测整个生长期、产量或成功率。
 
@@ -37,19 +37,19 @@ Garden Radar 严格区分五类数据：
 - Crop Detail 的外部来源链接仅在用户主动打开时访问，并在新窗口中打开。
 - 项目没有账号、云同步、后端数据库、遥测或 secret；Open-Meteo 不需要 API key。
 
-浏览器存储按 origin 隔离。`localhost`、Preview URL 与 Production URL 的数据彼此独立；可使用 GR1 Backup 在不同 origin 之间迁移。
+浏览器存储按 origin 隔离。`localhost`、Preview URL 与 Production URL 的数据彼此独立；可使用 B1G Backup 在不同 origin 之间迁移。
 
 ## Backup
 
 主备份格式为：
 
 ```text
-GR1.<Base64URL UTF-8 AppData JSON>.<CRC-32 checksum>
+B1G.<Base64URL Gzip UTF-8 JSON envelope>
 ```
 
-`GR1` 是 backup container version；当前 `AppData` 仍为 `schemaVersion: 2`。恢复流程会先验证 prefix、checksum、payload、schema 和关联关系，再运行既有 migration/normalization，显示影响预览，并在 Radar Series Dialog 确认后原子写入。
+`B1G` 遵循 [Backup Format V1](../common-spec/backup/BACKUP_FORMAT_V1.md)。JSON 封装包含 `format: AULOS_BACKUP`、`version: 1`、`app: garden-radar`、`schemaVersion: 2`、UTC `exportedAt` 与完整 `data`。恢复前验证应用、版本、Gzip CRC32/长度、Schema 和关联关系，显示摘要，并在 Dialog 确认后写入。只支持新格式与当前 Schema，不导入旧 GR1 或裸 AppData JSON。
 
-备份只包含 Gardens、Plantings、Activities 与 Preferences。它不包含 Weather cache、CropProfile、知识来源、Season Recommendation、DerivedTask、Weather Advice 或 UI state。Settings 同时支持 GR1 文本码、文件下载/选择，以及旧 AppData JSON 兼容导入。
+备份只包含 Gardens、Plantings、Activities 与 Preferences。它不包含 Weather cache、CropProfile、知识来源、Season Recommendation、DerivedTask、Weather Advice 或 UI state。Settings 同时生成 B1G 迁移码与二进制 `.json.gz` 文件；文件导入按内容识别 Gzip 或文本迁移码。优先使用原生 CompressionStream / DecompressionStream，缺少 API 时使用 fflate 后备实现。迁移码最多 7,000,000 字符，解压 JSON 最多 5 MiB，读取和解压过程中执行容量检查。备份包含个人数据且未加密，请勿公开分享。
 
 ## PWA / Install
 
@@ -95,14 +95,15 @@ npm audit
 git diff --check
 ```
 
-测试覆盖领域推导、Weather、Season、storage migration、GR1 round-trip/corruption/import safety、作物知识一致性与 PWA manifest。Radar Series 审查记录见 [docs/radar-conformance.md](docs/radar-conformance.md)。
+测试覆盖领域推导、Weather、Season、storage migration、B1G round-trip/corruption/size/fallback/import safety、作物知识一致性与 PWA manifest。Radar Series 审查记录见 [docs/radar-conformance.md](docs/radar-conformance.md)。
 
-当前自动化检查包含 85 项 Vitest 测试。另提供 `scripts/check-radar-ui.mjs` 浏览器回归脚本，验证窄屏布局、Brand、导入错误定位、地点搜索状态、Dialog 焦点和 Toast 暂停计时。先在另一个终端运行 `npm run preview -- --host 127.0.0.1 --port 4178 --strictPort`，再运行：
+当前自动化检查包含 91 项 Vitest 测试。另提供 `scripts/check-radar-ui.mjs` 浏览器回归脚本，验证窄屏布局、Brand、导入错误定位、地点搜索状态、Dialog 焦点和 Toast 暂停计时。先在另一个终端运行 `npm run preview -- --host 127.0.0.1 --port 4178 --strictPort`，再运行：
 
 ```powershell
 # 需要可解析的 Playwright 模块与 Chromium；也可使用已有 Chrome。
 $env:RADAR_BROWSER_CHANNEL = 'chrome'
 node scripts/check-radar-ui.mjs
+node scripts/check-backup-ui.mjs
 ```
 
 Playwright 属于可选验证工具，不是应用依赖。模块来自外部工具目录时，通过 `PLAYWRIGHT_MODULE` 指定其 `index.mjs` 的绝对 `file:///` URL；使用其他预览地址时设置 `RADAR_PREVIEW_URL`。脚本使用隔离浏览器上下文并拦截地点搜索响应，不读取日常浏览器数据。浏览器回归不能代替真实设备的 PWA、键盘和 safe-area 验收。
@@ -113,7 +114,7 @@ Playwright 属于可选验证工具，不是应用依赖。模块来自外部工
 - `src/data/crops/`：静态作物知识、stable rule IDs 与 provenance registry。
 - `src/utils/`：阶段、任务、Weather Advice 与 Season Recommendation 纯函数。
 - `src/services/storage.ts`：`schemaVersion: 2` runtime validation、v1→v2 migration 与本地存储。
-- `src/services/backup.ts`：独立 GR1 codec 与结构化错误。
+- `src/services/backup.ts`：独立 B1G codec 与结构化错误。
 - `src/services/weather*.ts`：外部天气/地点 adapters 与独立 cache。
 - `src/hooks/`：AppData 与 Weather providers。
 - `src/components/`、`src/pages/`：Radar Series primitives 与产品页面。

@@ -13,13 +13,13 @@ The following contracts have implementation and targeted validation evidence. Th
 - Season expandable cards expose `aria-expanded` and `aria-controls`.
 - Dialog uses a backdrop, accessible title, `role="dialog"`, `aria-modal`, safe initial focus, focus trap, Escape, body scroll lock and focus restoration. Import and Clear All use specific danger actions rather than native confirm.
 - Toast uses status/alert live regions, remains above Bottom Navigation/safe area, supports close, and preserves the existing complete Activity deletion Undo.
-- Import now follows parse → checksum → container/schema validation → migration/normalization → impact preview → Dialog → write. Cancellation and invalid data do not write.
+- Import follows B1G/file recognition → bounded Gzip decompression and integrity checks → envelope/current-schema validation → impact preview → Dialog → write. Cancellation and invalid data do not write.
 - First-run and empty states explain meaning and provide an actionable next step where appropriate.
 - Reduced motion is implemented globally; overlays unmount when hidden and cannot remain interactive.
 - External Crop sources use labelled links, `target="_blank"` and `rel="noopener noreferrer"`.
-- Domain types, Weather cache, static Crop Knowledge, derived state and GR1 container remain separate.
+- Domain types, Weather cache, static Crop Knowledge, derived state and B1G container remain separate.
 
-Automated evidence refreshed on 2026-10-11: TypeScript strict checking; 85 Vitest tests; production build; manifest identity/icon tests; GR1 round-trip, corruption, schema and v1-through-GR1 migration tests; storage failure tests. Earlier milestone browser evidence covered the main product flow, responsive widths, import/destructive Dialog focus/Escape/focus restore and long GR1 textarea behavior. Current browser regression evidence is listed separately below.
+Automated evidence refreshed on 2026-10-11: TypeScript strict checking; 91 Vitest tests; production build; manifest identity/icon tests; B1G round-trip, corruption, schema, size and native/fallback interoperability tests; storage failure tests. Earlier milestone browser evidence covered the main product flow, responsive widths, import/destructive Dialog focus/Escape/focus restore and long GR1 textarea behavior. Current browser regression evidence is listed separately below.
 
 ## Identity and home semantics follow-up (2026-10-11)
 
@@ -62,3 +62,10 @@ These checks establish targeted browser behavior, not full screenshot parity aga
 - Optional non-blocking install CTA only if future user testing shows browser UI is insufficient.
 
 These follow-ups do not change the current domain model. They remain unverified platform evidence rather than completed checks.
+
+## Backup Format V1 follow-up (2026-10-11)
+
+- Settings exports B1G codes and binary `.json.gz` files using the same AULOS_BACKUP envelope. Legacy GR1/plain JSON imports are rejected; browser storage migration remains independent.
+- 91 Vitest tests and TypeScript/production build passed. Tests include multilingual business data, large datasets, native/fallback interoperability, corrupt/truncated input and bounded decompression with forged Gzip size information.
+- `scripts/check-backup-ui.mjs` passed in isolated Chrome desktop and 390px mobile-sized contexts: native/fallback transfer, binary download, content-based file detection, confirmation/cancel, invalid-app rejection and failed-write protection. This does not establish real iOS/Android/WebView behavior.
+- Existing `scripts/check-radar-ui.mjs` passed after the asynchronous backup changes.
