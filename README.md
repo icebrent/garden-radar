@@ -55,7 +55,7 @@ B1G.<Base64URL Gzip UTF-8 JSON envelope>
 
 Production build 提供 Web App Manifest、192/512 图标、maskable 图标和 versioned service worker。浏览器支持时可从其安装入口安装；应用不会显示强制安装弹窗。
 
-网站 favicon 复用现有图标设计：页面声明固定 PNG 路径 `/icons/icon-192.png` 与根路径 `/favicon.ico`（包含 16×16、32×32、48×48 尺寸），资源由 Vite 从 `public/` 原样复制到 `dist/`。更新图案时应同步更新 PNG 与 ICO。此配置用于提高网站图标识别兼容性，不保证 Vercel 控制台 Project Avatar 自动恢复，也不修改手动设置的 Avatar。
+网站 favicon、Apple touch icon 与 PWA 安装图标统一使用页面 Brand 的 Lucide `Sprout` 幼苗图案（深绿色线条、浅绿色底）。`public/icons/icon.svg` 为普通图标源文件，`maskable.svg` 使用满幅背景且将图案保留在中央安全区域；对应 PNG 与 ICO 应同步更新。页面声明固定 PNG 路径 `/icons/icon-192.png` 与根路径 `/favicon.ico`（包含 16×16、32×32、48×48 尺寸），资源由 Vite 从 `public/` 原样复制到 `dist/`。此配置用于提高网站图标识别兼容性，不保证 Vercel 控制台 Project Avatar 自动恢复，也不修改手动设置的 Avatar。
 
 Service worker 策略：
 
