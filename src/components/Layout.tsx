@@ -8,7 +8,7 @@ export type MainPage = 'radar' | 'plantings' | 'add' | 'season' | 'settings'
 const destinations = [
   { id: 'radar' as const, label: '首页', icon: Radar },
   { id: 'plantings' as const, label: '种植', icon: ListTree },
-  { id: 'add' as const, label: '新增', icon: Plus, special: true },
+  { id: 'add' as const, label: '添加', icon: Plus, special: true },
   { id: 'season' as const, label: '当季', icon: Leaf },
   { id: 'settings' as const, label: '设置', icon: Settings },
 ]
