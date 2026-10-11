@@ -63,7 +63,7 @@ Service worker 策略：
 - navigation：network-first，离线时回退到同版本 precached `index.html`。
 - Open-Meteo Forecast / Geocoding：不由 service worker 缓存，继续由应用层 `garden-radar:weather-cache:v1` 管理 stale fallback。
 - 每次 build 根据最终文件内容生成 cache revision；activate 时清理旧 `garden-radar-static-*` cache。
-- 新 worker ready 后提示“发现新版本”，只在用户选择“刷新更新”时 `skipWaiting` 并 reload，避免静默中断表单。
+- 不显示新版本提示，也不主动刷新页面；新 worker 遵循默认等待生命周期，在旧 worker 控制的页面全部关闭后激活。
 
 页面、Bottom Navigation、Toast、Dialog 与 sticky action 均使用 `env(safe-area-inset-*)` 相关布局规则。iPhone/iPad 安装和真实 safe-area 行为仍需实际设备验证。
 
