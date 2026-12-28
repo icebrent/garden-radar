@@ -2,7 +2,7 @@
 
 Garden Radar 是一个面向家庭园艺的 local-first Radar Series PWA。它从用户记录的 Garden、Planting 与 Activity 事实中推导当前阶段和下一步任务，再用独立天气证据补充判断，并通过 Season Radar 回答“现在适合种什么”。
 
-## 核心能力
+## 主要功能
 
 - Radar 首页突出当前值得关注的基础种植任务与独立 Weather Advice。
 - 管理 Garden、Planting 与 Activity；支持活动纠正、删除与可靠 Undo。
@@ -39,7 +39,7 @@ Garden Radar 严格区分五类数据：
 
 浏览器存储按 origin 隔离。`localhost`、Preview URL 与 Production URL 的数据彼此独立；可使用 B1G Backup 在不同 origin 之间迁移。
 
-## Backup
+## 备份与恢复
 
 主备份格式为：
 
@@ -47,11 +47,11 @@ Garden Radar 严格区分五类数据：
 B1G.<Base64URL Gzip UTF-8 JSON envelope>
 ```
 
-`B1G` 遵循 [Backup Format V1](../common-spec/backup/BACKUP_FORMAT_V1.md)。JSON 封装包含 `format: AULOS_BACKUP`、`version: 1`、`app: garden-radar`、`schemaVersion: 2`、UTC `exportedAt` 与完整 `data`。恢复前验证应用、版本、Gzip CRC32/长度、Schema 和关联关系，显示摘要，并在 Dialog 确认后写入。只支持新格式与当前 Schema，不导入旧 GR1 或裸 AppData JSON。
+`B1G` 遵循 Backup Format V1（规范路径 `common-spec/backup/BACKUP_FORMAT_V1.md`）。JSON 封装包含 `format: AULOS_BACKUP`、`version: 1`、`app: garden-radar`、`schemaVersion: 2`、UTC `exportedAt` 与完整 `data`。恢复前验证应用、版本、Gzip CRC32/长度、Schema 和关联关系，显示摘要，并在 Dialog 确认后写入。只支持新格式与当前 Schema，不导入旧 GR1 或裸 AppData JSON。
 
 备份只包含 Gardens、Plantings、Activities 与 Preferences。它不包含 Weather cache、CropProfile、知识来源、Season Recommendation、DerivedTask、Weather Advice 或 UI state。Settings 同时生成 B1G 迁移码与二进制 `.json.gz` 文件；文件导入按内容识别 Gzip 或文本迁移码。优先使用原生 CompressionStream / DecompressionStream，缺少 API 时使用 fflate 后备实现。迁移码最多 7,000,000 字符，解压 JSON 最多 5 MiB，读取和解压过程中执行容量检查。备份包含个人数据且未加密，请勿公开分享。
 
-## PWA / Install
+## PWA 安装与离线使用
 
 Production build 提供 Web App Manifest、192/512 图标、maskable 图标和 versioned service worker。浏览器支持时可从其安装入口安装；应用不会显示强制安装弹窗。
 
@@ -67,7 +67,7 @@ Service worker 策略：
 
 页面、Bottom Navigation、Toast、Dialog 与 sticky action 均使用 `env(safe-area-inset-*)` 相关布局规则。iPhone/iPad 安装和真实 safe-area 行为仍需实际设备验证。
 
-## Local development
+## 安装与运行
 
 要求 Node.js 24 与 npm 11：
 
@@ -76,7 +76,7 @@ npm install
 npm run dev
 ```
 
-Production preview：
+### 构建与本地预览
 
 ```bash
 npm run build
@@ -85,7 +85,7 @@ npm run preview
 
 `npm run build` 先执行 TypeScript strict typecheck，再构建应用并生成 `dist/sw.js`。静态部署输出目录为 `dist/`；应用只有 `/` 入口，不依赖 React Router 或 nested route rewrite。
 
-## Tests / build
+## 测试与构建
 
 ```bash
 npm run typecheck
@@ -97,7 +97,7 @@ git diff --check
 
 测试覆盖领域推导、Weather、Season、storage migration、B1G round-trip/corruption/size/fallback/import safety、作物知识一致性与 PWA manifest。Radar Series 审查记录见 [docs/radar-conformance.md](docs/radar-conformance.md)。
 
-当前自动化检查包含 91 项 Vitest 测试。另提供 `scripts/check-radar-ui.mjs` 浏览器回归脚本，验证窄屏布局、Brand、导入错误定位、地点搜索状态、Dialog 焦点和 Toast 暂停计时。先在另一个终端运行 `npm run preview -- --host 127.0.0.1 --port 4178 --strictPort`，再运行：
+常规自动化检查使用 Vitest。另提供 `scripts/check-radar-ui.mjs` 浏览器回归脚本，验证窄屏布局、Brand、导入错误定位、地点搜索状态、Dialog 焦点和 Toast 暂停计时。先在另一个终端运行 `npm run preview -- --host 127.0.0.1 --port 4178 --strictPort`，再运行：
 
 ```powershell
 # 需要可解析的 Playwright 模块与 Chromium；也可使用已有 Chrome。
@@ -108,7 +108,7 @@ node scripts/check-backup-ui.mjs
 
 Playwright 属于可选验证工具，不是应用依赖。模块来自外部工具目录时，通过 `PLAYWRIGHT_MODULE` 指定其 `index.mjs` 的绝对 `file:///` URL；使用其他预览地址时设置 `RADAR_PREVIEW_URL`。脚本使用隔离浏览器上下文并拦截地点搜索响应，不读取日常浏览器数据。浏览器回归不能代替真实设备的 PWA、键盘和 safe-area 验收。
 
-## Architecture
+## 技术架构
 
 - `src/models/`：Garden Radar 独立领域类型。
 - `src/data/crops/`：静态作物知识、stable rule IDs 与 provenance registry。
@@ -122,7 +122,7 @@ Playwright 属于可选验证工具，不是应用依赖。模块来自外部工
 
 仓库保持独立实现，不创建 monorepo、共享领域 package 或 `@radar/ui`。
 
-## Current limitations
+## 项目状态与限制
 
 Garden Radar 不包含 AI、Chat、Push/Web Push、Notification、账号、云同步、browser Geolocation、传感器、soil moisture、病虫害或图片识别、社区、多人协作、后台天气任务、品种级数据库或专业农艺处方。
 
