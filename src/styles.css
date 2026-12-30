@@ -281,3 +281,6 @@ h1, h2, p { margin-top: 0; }
 @media (max-width: 480px) { .detail-title { display: grid; } .detail-title .button { width: 100%; } .form-actions, .backup-actions { display: grid; } .modal__actions { display: grid; grid-template-columns: 1fr 1fr; } .crop-fact-grid { grid-template-columns: 1fr; } }
 @media (max-width: 340px) { .page { padding-left: max(13px, env(safe-area-inset-left)); padding-right: max(13px, env(safe-area-inset-right)); } .panel, .detail-header { padding: 15px; } .next-task__header, .location-search { grid-template-columns: 1fr; display: grid; } .weather-status { align-items: flex-start; flex-wrap: wrap; } .weather-status .button { margin-left: 27px; } .weather-evidence > div { grid-template-columns: auto auto; } .weather-evidence small { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+.storage-warning { margin: 1rem auto; padding: 1rem; overflow-wrap: anywhere; }
+.storage-warning strong { color: var(--danger); }

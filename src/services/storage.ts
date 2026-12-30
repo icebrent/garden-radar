@@ -50,16 +50,60 @@ export function migrateData(value: unknown): AppData | undefined {
   return isAppData(data) ? data : undefined
 }
 
-export type LoadDataResult = { data: AppData; error?: 'read' | 'parse' | 'schema' }
-export function loadDataWithStatus(storage: Pick<Storage, 'getItem'> = localStorage): LoadDataResult {
-  let raw: string | null
-  try { raw = storage.getItem(STORAGE_KEY) ?? storage.getItem(LEGACY_STORAGE_KEY) } catch { return { data: freshData(), error: 'read' } }
-  if (!raw) return { data: freshData() }
-  let value: unknown
-  try { value = JSON.parse(raw) } catch { return { data: freshData(), error: 'parse' } }
-  const data = migrateData(value)
-  return data ? { data } : { data: freshData(), error: 'schema' }
+type Snapshot = { key: string; raw: string | null }
+export type LoadDataResult = { data: AppData; snapshot: Snapshot; error?: 'read' | 'parse' | 'schema' }
+
+function snapshot(storage: Pick<Storage, 'getItem'>): Snapshot {
+  const raw = storage.getItem(STORAGE_KEY)
+  if (raw !== null) return { key: STORAGE_KEY, raw }
+  return { key: LEGACY_STORAGE_KEY, raw: storage.getItem(LEGACY_STORAGE_KEY) }
 }
-export function loadData(storage: Pick<Storage, 'getItem'> = localStorage): AppData { return loadDataWithStatus(storage).data }
-export function saveData(data: AppData, storage: Pick<Storage, 'setItem'> = localStorage) { if (!isAppData(data)) throw new Error('Refusing to persist invalid Garden Radar data'); storage.setItem(STORAGE_KEY, JSON.stringify(data)) }
+
+export function loadDataWithStatus(storage?: Pick<Storage, 'getItem'>): LoadDataResult {
+  let source: Snapshot
+  try { source = snapshot(storage ?? localStorage) }
+  catch { return { data: freshData(), snapshot: { key: STORAGE_KEY, raw: null }, error: 'read' } }
+  if (source.raw === null) return { data: freshData(), snapshot: source }
+  let value: unknown
+  try { value = JSON.parse(source.raw) }
+  catch { return { data: freshData(), snapshot: source, error: 'parse' } }
+  const data = migrateData(value)
+  return data ? { data, snapshot: source } : { data: freshData(), snapshot: source, error: 'schema' }
+}
+
+export function matchesSnapshot(expected: Snapshot, storage: Pick<Storage, 'getItem'>) {
+  const current = snapshot(storage)
+  return current.key === expected.key && current.raw === expected.raw
+}
+
+export type WriteMode = 'edit' | 'restore' | 'reset'
+type WriteResult = { ok: true; next: LoadDataResult } | { ok: false; reason: 'read' | 'damaged' | 'conflict' | 'write' }
+
+export async function commitData(
+  base: LoadDataResult, data: AppData, mode: WriteMode,
+  storage?: Pick<Storage, 'getItem' | 'setItem'>,
+): Promise<WriteResult> {
+  if (base.error === 'read') return { ok: false, reason: 'read' }
+  if (base.error && mode === 'edit') return { ok: false, reason: 'damaged' }
+
+  // Compare inside the lock: another tab may have saved while this one waited.
+  const commit = (): WriteResult => {
+    try {
+      if (!matchesSnapshot(base.snapshot, storage ?? localStorage)) return { ok: false, reason: 'conflict' }
+    } catch { return { ok: false, reason: 'read' } }
+    try {
+      const raw = saveData(data, storage ?? localStorage)
+      return { ok: true, next: { data, snapshot: { key: STORAGE_KEY, raw } } }
+    } catch { return { ok: false, reason: 'write' } }
+  }
+  try {
+    if (typeof window !== 'undefined' && navigator.locks) {
+      return await navigator.locks.request(STORAGE_KEY, commit)
+    }
+    return commit()
+  } catch { return { ok: false, reason: 'write' } }
+}
+
+export function loadData(storage?: Pick<Storage, 'getItem'>): AppData { return loadDataWithStatus(storage).data }
+export function saveData(data: AppData, storage: Pick<Storage, 'setItem'> = localStorage) { if (!isAppData(data)) throw new Error('Refusing to persist invalid Garden Radar data'); const raw = JSON.stringify(data); storage.setItem(STORAGE_KEY, raw); return raw }
 export function parseImport(text: string): { ok: true; data: AppData } | { ok: false; reason: 'json' | 'schema' } { let value: unknown; try { value = JSON.parse(text) } catch { return { ok: false, reason: 'json' } }; const data = migrateData(value); return data ? { ok: true, data } : { ok: false, reason: 'schema' } }

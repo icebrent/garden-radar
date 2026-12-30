@@ -3,13 +3,16 @@ import type { Activity, AppData, Garden, Planting, ToastKind, ToastMessage } fro
 
 export interface AppDataContextValue {
   data: AppData
-  replaceData: (data: AppData) => void
-  saveGarden: (garden: Garden) => void
-  createPlanting: (planting: Planting, initialActivity?: Activity) => void
-  addActivity: (activity: Activity) => void
-  updateActivity: (activityId: string, changes: Pick<Activity, 'occurredAt' | 'note'>) => void
-  deleteActivity: (activityId: string) => boolean
-  updatePlanting: (plantingId: string, changes: Partial<Pick<Planting, 'status' | 'name'>>) => void
+  revision: number
+  protection?: 'conflict' | 'read' | 'parse' | 'schema'
+  damagedRaw: string | null
+  replaceData: (data: AppData, mode: 'restore' | 'reset') => Promise<boolean>
+  saveGarden: (garden: Garden) => Promise<boolean>
+  createPlanting: (planting: Planting, initialActivity?: Activity) => Promise<boolean>
+  addActivity: (activity: Activity) => Promise<boolean>
+  updateActivity: (activityId: string, changes: Pick<Activity, 'occurredAt' | 'note'>) => Promise<boolean>
+  deleteActivity: (activityId: string) => Promise<boolean>
+  updatePlanting: (plantingId: string, changes: Partial<Pick<Planting, 'status' | 'name'>>) => Promise<boolean>
   toast?: ToastMessage
   showToast: (message: string, kind?: ToastKind) => void
   dismissToast: () => void

@@ -1,31 +1,92 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Activity, AppData, Garden, Planting, ToastKind, ToastMessage } from '../models/types'
-import { loadDataWithStatus, saveData } from '../services/storage'
+import { commitData, loadDataWithStatus, matchesSnapshot, type WriteMode } from '../services/storage'
 import { removeActivityFact, restoreActivityFact, updateActivityFact } from '../utils/activityCorrection'
 import { AppDataContext } from './useAppData'
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
-  const initialLoad = useMemo(() => loadDataWithStatus(), [])
-  const [data, setData] = useState<AppData>(initialLoad.data)
+  const [base, setBase] = useState(() => loadDataWithStatus())
+  const { data } = base
+  const [blocked, setBlocked] = useState<'conflict' | 'read'>()
+  const [revision, setRevision] = useState(0)
   const [toast, setToast] = useState<ToastMessage>()
-  const firstRender = useRef(true)
-  useEffect(() => {
-    if (firstRender.current) { firstRender.current = false; if (initialLoad.error) setToast({ id: crypto.randomUUID(), message: initialLoad.error === 'read' ? '无法读取浏览器本地数据，请检查存储权限。' : '检测到损坏或不兼容的本地数据，未将其载入。请先保留浏览器数据并尝试从备份恢复。', kind: 'error' }); return }
-    try { saveData(data) } catch { setToast({ id: crypto.randomUUID(), message: '无法写入浏览器本地存储。当前页面中的变更可能无法在刷新后保留。', kind: 'error' }) }
-  }, [data, initialLoad.error])
   const showToast = useCallback((message: string, kind: ToastKind = 'success') => setToast({ id: crypto.randomUUID(), message, kind }), [])
-  const saveGarden = useCallback((garden: Garden) => setData(current => ({ ...current, gardens: current.gardens.some(item => item.id === garden.id) ? current.gardens.map(item => item.id === garden.id ? garden : item) : [...current.gardens, garden], preferences: { ...current.preferences, primaryGardenId: garden.id } })), [])
-  const createPlanting = useCallback((planting: Planting, initialActivity?: Activity) => setData(current => ({ ...current, plantings: [...current.plantings, planting], activities: initialActivity ? [...current.activities, initialActivity] : current.activities })), [])
-  const addActivity = useCallback((activity: Activity) => setData(current => ({ ...current, activities: [...current.activities, activity], plantings: current.plantings.map(item => item.id === activity.plantingId ? { ...item, updatedAt: activity.updatedAt } : item) })), [])
-  const updateActivity = useCallback((activityId: string, changes: Pick<Activity, 'occurredAt' | 'note'>) => { setData(current => updateActivityFact(current, activityId, changes, new Date().toISOString())); showToast('活动记录已更新') }, [showToast])
-  const deleteActivity = useCallback((activityId: string) => {
-    const result = removeActivityFact(data, activityId)
-    if (!result.removed) { showToast(result.reason === 'protected' ? '这是该种植的起始记录，不能直接删除。可以修改日期。' : '找不到这条活动记录。', 'error'); return false }
-    setData(result.data); setToast({ id: crypto.randomUUID(), message: '活动记录已删除，阶段、下一步与 Radar 已重新计算。', kind: 'info', undo: () => setData(latest => restoreActivityFact(latest, result.removed!)) }); return true
-  }, [data, showToast])
-  const updatePlanting = useCallback((plantingId: string, changes: Partial<Pick<Planting, 'status' | 'name'>>) => setData(current => ({ ...current, plantings: current.plantings.map(item => item.id === plantingId ? { ...item, ...changes, updatedAt: new Date().toISOString() } : item) })), [])
+  const protection = blocked ?? base.error
+
+  useEffect(() => {
+    if (base.error === 'read') return
+    const check = () => {
+      try {
+        if (!matchesSnapshot(base.snapshot, localStorage)) setBlocked('conflict')
+      } catch { setBlocked('read') }
+    }
+    window.addEventListener('storage', check)
+    window.addEventListener('pageshow', check)
+    check()
+    return () => {
+      window.removeEventListener('storage', check)
+      window.removeEventListener('pageshow', check)
+    }
+  }, [base])
+
+  async function persist(next: AppData, mode: WriteMode = 'edit') {
+    if (blocked || base.error === 'read') {
+      showToast('本页已暂停写入，请重新载入后再操作。', 'error')
+      return false
+    }
+    const result = await commitData(base, next, mode)
+    if (!result.ok) {
+      const reason = result.reason
+      if (reason === 'conflict' || reason === 'read') setBlocked(reason)
+      if (reason === 'damaged') showToast('存档异常，请在设置中下载原始存档并恢复备份。', 'error')
+      else if (reason !== 'write') showToast('无法确认存档状态，请重新载入。', 'error')
+      else showToast(mode === 'restore' ? '浏览器无法写入恢复数据，当前数据未被替换。' : '无法写入本地存储，当前数据未被替换。', 'error')
+      return false
+    }
+    setBase(result.next)
+    if (mode !== 'edit') setRevision(value => value + 1)
+    return true
+  }
+
+  function saveGarden(garden: Garden) {
+    const gardens = data.gardens.some(item => item.id === garden.id)
+      ? data.gardens.map(item => item.id === garden.id ? garden : item)
+      : [...data.gardens, garden]
+    return persist({ ...data, gardens, preferences: { ...data.preferences, primaryGardenId: garden.id } })
+  }
+  function createPlanting(planting: Planting, initialActivity?: Activity) {
+    return persist({ ...data, plantings: [...data.plantings, planting], activities: initialActivity ? [...data.activities, initialActivity] : data.activities })
+  }
+  function addActivity(activity: Activity) {
+    return persist({ ...data, activities: [...data.activities, activity], plantings: data.plantings.map(item => item.id === activity.plantingId ? { ...item, updatedAt: activity.updatedAt } : item) })
+  }
+  async function updateActivity(id: string, changes: Pick<Activity, 'occurredAt' | 'note'>) {
+    const saved = await persist(updateActivityFact(data, id, changes, new Date().toISOString()))
+    if (saved) showToast('活动记录已更新')
+    return saved
+  }
+  async function deleteActivity(id: string) {
+    const result = removeActivityFact(data, id)
+    const removed = result.removed
+    if (!removed) {
+      showToast(result.reason === 'protected' ? '这是该种植的起始记录，不能直接删除。可以修改日期。' : '找不到这条活动记录。', 'error')
+      return false
+    }
+    if (!await persist(result.data)) return false
+    setToast({ id: crypto.randomUUID(), message: '活动记录已删除，阶段、下一步与 Radar 已重新计算。', kind: 'info', undo: latest => restoreActivityFact(latest, removed) })
+    return true
+  }
+  function updatePlanting(id: string, changes: Partial<Pick<Planting, 'status' | 'name'>>) {
+    return persist({ ...data, plantings: data.plantings.map(item => item.id === id ? { ...item, ...changes, updatedAt: new Date().toISOString() } : item) })
+  }
   const dismissToast = useCallback(() => setToast(undefined), [])
-  const undoToast = useCallback(() => { const undo = toast?.undo; if (!undo) return; undo(); showToast('已撤销删除，原活动与推导结果已恢复。') }, [toast, showToast])
-  const value = useMemo(() => ({ data, replaceData: setData, saveGarden, createPlanting, addActivity, updateActivity, deleteActivity, updatePlanting, toast, showToast, dismissToast, undoToast }), [data, saveGarden, createPlanting, addActivity, updateActivity, deleteActivity, updatePlanting, toast, showToast, dismissToast, undoToast])
+  const undoToast = async () => {
+    if (toast?.undo && await persist(toast.undo(data))) showToast('已撤销删除，原活动与推导结果已恢复。')
+  }
+  const value = {
+    data, revision, protection, damagedRaw: base.error && base.error !== 'read' ? base.snapshot.raw : null,
+    replaceData: persist, saveGarden, createPlanting, addActivity, updateActivity, deleteActivity,
+    updatePlanting, toast, showToast, dismissToast, undoToast,
+  }
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
 }

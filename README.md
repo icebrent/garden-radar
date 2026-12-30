@@ -64,6 +64,10 @@ B1G.<Base64URL Gzip UTF-8 JSON envelope>
 
 备份只包含 Gardens、Plantings、Activities 与 Preferences。它不包含 Weather cache、CropProfile、知识来源、Season Recommendation、DerivedTask、Weather Advice 或 UI state。Settings 同时生成 B1G 迁移码与二进制 `.json.gz` 文件；文件导入按内容识别 Gzip 或文本迁移码。优先使用原生 CompressionStream / DecompressionStream，缺少 API 时使用 fflate 后备实现。迁移码最多 7,000,000 字符，解压 JSON 最多 5 MiB，读取和解压过程中执行容量检查。备份包含个人数据且未加密，请勿公开分享。
 
+恢复或清空成功后，设置表单、地点搜索及备份预览会重新初始化。恢复会整份替换存档，建议先导出当前备份。多个页面同时打开时，应用写入前会核对原始存档，支持 Web Locks 的浏览器还会串行处理同源写入。其他页面更改存档后，旧页面暂停写入。请先保留未保存的输入，再选择“重新载入”。不支持 Web Locks 时仅能检测已经发生的变化，请避免同时编辑。升级时先关闭仍运行旧代码的窗口。
+
+如果本地存档损坏或版本不兼容，普通写入会暂停。可在设置中下载原始文本并私下保管，随后确认恢复有效备份或清空数据。原始文本供排查使用，不能代替 B1G 备份。浏览器拒绝读取存储时，恢复与清空也会暂停，请检查权限后重新载入。
+
 ## PWA 安装与离线使用
 
 Production build 提供 Web App Manifest、192/512 图标、maskable 图标和 versioned service worker。浏览器支持时可从其安装入口安装；应用不会显示强制安装弹窗。
@@ -108,6 +112,7 @@ git diff --check
 $env:RADAR_BROWSER_CHANNEL = 'chrome'
 node scripts/check-radar-ui.mjs
 node scripts/check-backup-ui.mjs
+node scripts/check-storage-ui.mjs
 ```
 
 Playwright 属于可选验证工具，不是应用依赖。模块来自外部工具目录时，通过 `PLAYWRIGHT_MODULE` 指定其 `index.mjs` 的绝对 `file:///` URL；使用其他预览地址时设置 `RADAR_PREVIEW_URL`。脚本使用隔离浏览器上下文并拦截地点搜索响应，不读取日常浏览器数据。浏览器回归不能代替真实设备的 PWA、键盘和 safe-area 验收。

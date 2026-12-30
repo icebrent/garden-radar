@@ -66,4 +66,4 @@ export interface AppData {
 }
 
 export type ToastKind = 'success' | 'error' | 'info'
-export interface ToastMessage { id: string; message: string; kind: ToastKind; undo?: () => void }
+export interface ToastMessage { id: string; message: string; kind: ToastKind; undo?: (latest: AppData) => AppData }
