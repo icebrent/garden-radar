@@ -1,5 +1,7 @@
 # Garden Radar
 
+[打开 Garden Radar](https://garden-radar-app.vercel.app/)
+
 Garden Radar 是一款本地优先的家庭园艺应用。记录种植和养护活动后，你可以查看接下来要做的事，也可以按月份和种植环境挑选当季作物。应用支持离线使用，无需注册。
 
 ## 安装与运行
