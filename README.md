@@ -1,13 +1,26 @@
 # Garden Radar
 
-Garden Radar 是一个面向家庭园艺的 local-first Radar Series PWA。它从用户记录的 Garden、Planting 与 Activity 事实中推导当前阶段和下一步任务，再用独立天气证据补充判断，并通过 Season Radar 回答“现在适合种什么”。
+Garden Radar 是一款本地优先的家庭园艺应用。记录种植和养护活动后，你可以查看接下来要做的事，也可以按月份和种植环境挑选当季作物。应用支持离线使用，无需注册。
+
+## 安装与运行
+
+使用 Node.js 24 和 npm 11，在仓库根目录执行以下命令。
+
+```bash
+npm ci
+npm run dev
+```
+
+打开终端显示的本地地址，先创建花园（Garden），再添加种植记录（Planting）。记录浇水等养护活动（Activity）后，回到 Radar 查看任务。天气功能可选，使用前请阅读[数据与隐私](#数据与隐私)。
+
+数据保存在当前浏览器中。更换设备、浏览器或站点地址前，请先[导出备份](#备份与恢复)。
 
 ## 主要功能
 
 - Radar 首页突出当前值得关注的基础种植任务与独立 Weather Advice。
 - 管理 Garden、Planting 与 Activity；支持活动纠正、删除与可靠 Undo。
 - Season Radar 基于月份、Garden 环境、37 个静态 CropProfile 与可选天气证据生成可解释推荐。
-- Crop Detail 展示开始窗口、生长规则、收获参考和 41 个知识来源的 provenance。
+- Crop Detail 展示开始窗口、生长规则、收获参考和 41 个知识来源的出处。
 - 可安装为 PWA；app shell 与静态知识可离线读取，所有核心业务写入都只依赖本地数据。
 - 使用 `B1G` 备份码和文件完成跨浏览器 origin 的导出与恢复。
 
@@ -67,16 +80,7 @@ Service worker 策略：
 
 页面、Bottom Navigation、Toast、Dialog 与 sticky action 均使用 `env(safe-area-inset-*)` 相关布局规则。iPhone/iPad 安装和真实 safe-area 行为仍需实际设备验证。
 
-## 安装与运行
-
-要求 Node.js 24 与 npm 11：
-
-```bash
-npm install
-npm run dev
-```
-
-### 构建与本地预览
+## 构建与本地预览
 
 ```bash
 npm run build
@@ -127,3 +131,7 @@ Playwright 属于可选验证工具，不是应用依赖。模块来自外部工
 Garden Radar 不包含 AI、Chat、Push/Web Push、Notification、账号、云同步、browser Geolocation、传感器、soil moisture、病虫害或图片识别、社区、多人协作、后台天气任务、品种级数据库或专业农艺处方。
 
 天气与作物知识用于家庭园艺决策辅助，不是专业农业指令。离线时不会获得新天气或地点搜索结果；无天气缓存时只使用基础任务与 Season 规则。实际 Android/Chromium 安装提示、iPhone/Safari standalone 与设备 safe-area 仍需真机验收。
+
+## 许可证
+
+本项目的原创代码采用 [MIT License](LICENSE)。网站和安装图标基于 Lucide 的 Sprout，详见 [Lucide 许可声明](public/lucide-license.txt)。其他第三方依赖、天气数据和引用资料沿用各自的许可或使用条款。
