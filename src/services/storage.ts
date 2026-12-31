@@ -77,11 +77,11 @@ export function matchesSnapshot(expected: Snapshot, storage: Pick<Storage, 'getI
 }
 
 export type WriteMode = 'edit' | 'restore' | 'reset'
-type WriteResult = { ok: true; next: LoadDataResult } | { ok: false; reason: 'read' | 'damaged' | 'conflict' | 'write' }
+type WriteResult = { ok: true; next: LoadDataResult; legacyCleanupFailed?: true } | { ok: false; reason: 'read' | 'damaged' | 'conflict' | 'write' }
 
 export async function commitData(
   base: LoadDataResult, data: AppData, mode: WriteMode,
-  storage?: Pick<Storage, 'getItem' | 'setItem'>,
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
 ): Promise<WriteResult> {
   if (base.error === 'read') return { ok: false, reason: 'read' }
   if (base.error && mode === 'edit') return { ok: false, reason: 'damaged' }
@@ -92,8 +92,17 @@ export async function commitData(
       if (!matchesSnapshot(base.snapshot, storage ?? localStorage)) return { ok: false, reason: 'conflict' }
     } catch { return { ok: false, reason: 'read' } }
     try {
-      const raw = saveData(data, storage ?? localStorage)
-      return { ok: true, next: { data, snapshot: { key: STORAGE_KEY, raw } } }
+      const target = storage ?? localStorage
+      const raw = saveData(data, target)
+      const next = { data, snapshot: { key: STORAGE_KEY, raw } }
+      if (mode === 'reset') {
+        // The current save is already committed even if the legacy key is protected.
+        try {
+          target.removeItem(LEGACY_STORAGE_KEY)
+          if (target.getItem(LEGACY_STORAGE_KEY) !== null) return { ok: true, next, legacyCleanupFailed: true }
+        } catch { return { ok: true, next, legacyCleanupFailed: true } }
+      }
+      return { ok: true, next }
     } catch { return { ok: false, reason: 'write' } }
   }
   try {

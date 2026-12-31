@@ -8,7 +8,6 @@ import type { WeatherLocationCandidate } from '../models/weather'
 import { encodeBackupFile, toBackupCode, parseUserBackup, readBackupFile, type BackupError, type BackupResult } from '../services/backup'
 import { freshData } from '../services/storage'
 import { searchWeatherLocations } from '../services/weather'
-import { clearWeatherCache } from '../services/weatherCache'
 
 const importErrors: Record<BackupError, string> = {
   prefix: '这不是受支持的 Garden Radar 备份码。请使用 B1G 备份。',
@@ -93,13 +92,7 @@ function SettingsForm() {
   }
   const clearAll = async () => {
     setClearOpen(false)
-    if (!await replaceData(freshData(), 'reset')) return
-    try {
-      clearWeatherCache()
-      showToast('所有菜园、种植与活动数据已清空。', 'info')
-    } catch {
-      showToast('业务数据已清空，但无法清除天气缓存。', 'error')
-    }
+    await replaceData(freshData(), 'reset')
   }
   const downloadRaw = () => {
     if (damagedRaw === null) return

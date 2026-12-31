@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Activity, AppData, Garden, Planting, ToastKind, ToastMessage } from '../models/types'
 import { commitData, loadDataWithStatus, matchesSnapshot, type WriteMode } from '../services/storage'
+import { clearWeatherCache } from '../services/weatherCache'
 import { removeActivityFact, restoreActivityFact, updateActivityFact } from '../utils/activityCorrection'
 import { AppDataContext } from './useAppData'
 
@@ -45,6 +46,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }
     setBase(result.next)
     if (mode !== 'edit') setRevision(value => value + 1)
+    if (mode === 'reset') {
+      const remaining = result.legacyCleanupFailed ? ['旧版存档'] : []
+      try { clearWeatherCache() } catch { remaining.push('天气缓存') }
+      if (remaining.length) showToast(`当前存档已清空，但未能清除${remaining.join('、')}，请重试。`, 'error')
+      else showToast('所有菜园、种植与活动数据已清空。', 'info')
+    }
     return true
   }
 

@@ -66,6 +66,8 @@ B1G.<Base64URL Gzip UTF-8 JSON envelope>
 
 备份只包含 Gardens、Plantings、Activities 与 Preferences。它不包含 Weather cache、CropProfile、知识来源、Season Recommendation、DerivedTask、Weather Advice 或 UI state。Settings 同时生成 B1G 迁移码与二进制 `.json.gz` 文件；文件导入按内容识别 Gzip 或文本迁移码。优先使用原生 CompressionStream / DecompressionStream，缺少 API 时使用 fflate 后备实现。迁移码最多 7,000,000 字符，解压 JSON 最多 5 MiB，读取和解压过程中执行容量检查。备份包含个人数据且未加密，请勿公开分享。
 
+确认清空时，应用先写入空白的 v2 存档，再删除同一浏览器中的 v1 旧存档与天气缓存。清理不完整时会提示重试。已另行导出的备份不受影响。
+
 恢复或清空成功后，设置表单、地点搜索及备份预览会重新初始化。恢复会整份替换存档，建议先导出当前备份。多个页面同时打开时，应用写入前会核对原始存档，支持 Web Locks 的浏览器还会串行处理同源写入。其他页面更改存档后，旧页面暂停写入。请先保留未保存的输入，再选择“重新载入”。不支持 Web Locks 时仅能检测已经发生的变化，请避免同时编辑。升级时先关闭仍运行旧代码的窗口。
 
 如果本地存档损坏或版本不兼容，普通写入会暂停。可在设置中下载原始文本并私下保管，随后确认恢复有效备份或清空数据。原始文本供排查使用，不能代替 B1G 备份。浏览器拒绝读取存储时，恢复与清空也会暂停，请检查权限后重新载入。

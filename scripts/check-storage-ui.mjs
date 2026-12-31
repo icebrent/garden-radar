@@ -86,6 +86,8 @@ try {
   assert.equal(await button(loser, '保存我的菜园').isDisabled(), true)
   await b.close()
 
+  const legacy = 'garden-radar:data:v1'
+  await a.evaluate(key => localStorage.setItem(key, 'old'), legacy)
   const raw = '{损坏🌱'
   await a.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key, raw })
   await a.reload()
@@ -102,10 +104,12 @@ try {
   assert.ok(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await restore(a, data)
   assert.equal(await button(a, '下载原始存档').count(), 0)
+  assert.equal(await a.evaluate(key => localStorage.getItem(key), legacy), 'old')
   await button(a, '清空所有数据').click()
   await button(a.getByRole('dialog'), '清空所有数据').click()
   await a.waitForFunction(key => JSON.parse(localStorage.getItem(key)).gardens.length === 0, key)
   assert.equal(await nameInput(a).inputValue(), '')
+  assert.equal(await a.evaluate(key => localStorage.getItem(key), legacy), null)
   await a.evaluate(() => {
     Storage.prototype.getItem = () => { throw new DOMException('denied', 'SecurityError') }
   })

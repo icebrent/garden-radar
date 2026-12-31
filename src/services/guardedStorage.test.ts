@@ -52,12 +52,38 @@ describe('guarded local writes', () => {
     expect(storage.getItem(STORAGE_KEY)).toBe(JSON.stringify(freshData()))
   })
 
+  it('removes legacy data only on reset and prevents fallback after losing v2', async () => {
+    const storage = memory()
+    const legacy = JSON.stringify({ ...freshData(), schemaVersion: 1 })
+    storage.setItem(LEGACY_STORAGE_KEY, legacy)
+    storage.setItem('unrelated', 'keep')
+    for (const mode of ['edit', 'restore'] as const) {
+      expect((await commitData(loadDataWithStatus(storage), freshData(), mode, storage)).ok).toBe(true)
+      expect(storage.getItem(LEGACY_STORAGE_KEY)).toBe(legacy)
+    }
+    expect((await commitData(loadDataWithStatus(storage), freshData(), 'reset', storage)).ok).toBe(true)
+    storage.removeItem(STORAGE_KEY)
+    expect(loadDataWithStatus(storage).snapshot.raw).toBeNull()
+    expect(storage.getItem('unrelated')).toBe('keep')
+  })
+
+  it('reports incomplete cleanup without losing the committed v2 snapshot', async () => {
+    const storage = memory()
+    storage.setItem(LEGACY_STORAGE_KEY, 'old')
+    const denied = { ...storage, removeItem: () => { throw new Error('denied') } }
+    const result = await commitData(loadDataWithStatus(storage), freshData(), 'reset', denied)
+    expect(result).toEqual({ ok: true, next: loadDataWithStatus(storage), legacyCleanupFailed: true })
+    expect(storage.getItem(STORAGE_KEY)).toBe(JSON.stringify(freshData()))
+  })
+
   it('preserves the original snapshot when reset fails', async () => {
     const storage = memory('damaged')
+    storage.setItem(LEGACY_STORAGE_KEY, 'old')
     const base = loadDataWithStatus(storage)
     const full = { ...storage, setItem: () => { throw new Error('quota') } }
     expect(await commitData(base, freshData(), 'reset', full)).toMatchObject({ reason: 'write' })
     expect(storage.getItem(STORAGE_KEY)).toBe('damaged')
+    expect(storage.getItem(LEGACY_STORAGE_KEY)).toBe('old')
     expect(await commitData(base, freshData(), 'reset', storage)).toMatchObject({ ok: true })
   })
 })
